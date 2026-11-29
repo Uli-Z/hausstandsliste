@@ -7,13 +7,15 @@ import { personalReport } from '../src/lib/personalReport.js';
 test('PDF object offsets and page tree point to correct byte positions',async()=>{
   // Structural test: real browser tests supply genuine JPEGs.
   const image={width:1654,height:2339,jpeg:Uint8Array.of(255,216,255,217)};
-  const blob=a4ImagePdf([image,image,image]);
+  const blob=a4ImagePdf([image,image,{...image,landscape:true}]);
   assert.equal(blob.type,'application/pdf');
   const data=Buffer.from(await blob.arrayBuffer());
   const content=data.toString('latin1');
   assert.match(content,/^%PDF-1.4/);
   assert.match(content,/\/Count 3 \/Kids \[3 0 R 6 0 R 9 0 R\]/);
-  assert.equal((content.match(/\/MediaBox \[0 0 595.28 841.89\]/g)||[]).length,3);
+  assert.equal((content.match(/\/MediaBox \[0 0 595.28 841.89\]/g)||[]).length,2);
+  assert.match(content,/\/MediaBox \[0 0 841.89 595.28\]/);
+  assert.match(content,/841.89 0 0 595.28 0 0 cm/);
   const offset=Number(content.match(/startxref\n(\d+)/)[1]);
   assert.equal(content.slice(offset,offset+4),'xref');
   const entries=content.slice(offset).split('\n').slice(3,14);

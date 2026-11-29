@@ -19,13 +19,14 @@ export function a4ImagePdf(pages) {
   append(Uint8Array.of(37,226,227,207,211,10));
   object(1,'<< /Type /Catalog /Pages 2 0 R >>');
   object(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');
-  pages.forEach(({width,height,jpeg},i)=>{
+  pages.forEach(({width,height,jpeg,landscape=false},i)=>{
+    const pw=landscape?841.89:595.28, ph=landscape?595.28:841.89;
     const page = 3+i*3, image = page+1, stream = page+2;
     if (!Number.isSafeInteger(width) || width<=0 || !Number.isSafeInteger(height) || height<=0 ||
         !(jpeg instanceof Uint8Array) || jpeg.length<4 || jpeg[0]!==255 || jpeg[1]!==216) throw new Error('Invalid JPEG page');
-    object(page,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+image+' 0 R >> >> /Contents '+stream+' 0 R >>');
+    object(page,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 '+image+' 0 R >> >> /Contents '+stream+' 0 R >>');
     object(image,'<< /Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n',jpeg,'\nendstream');
-    const commands='q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n';
+    const commands='q\n'+pw+' 0 0 '+ph+' 0 0 cm\n/Im0 Do\nQ\n';
     object(stream,'<< /Length '+bytes(commands).length+' >>\nstream\n',commands,'endstream');
   });
   const xref=length;
@@ -60,13 +61,13 @@ export function wrapReportText(value,maxWidth,measure) {
   return result;
 }
 
-const WIDTH=595.28, HEIGHT=841.89, MARGIN=40, BOTTOM=HEIGHT-52, SCALE=200/72;
+const MARGIN=40, SCALE=200/72;
 
 // Blocks are presentation-only, with an optional right-aligned amount.
 // Paginate line by line so even a very long name cannot overflow the page.
 export async function renderA4Pdf(blocks,{header='',pageLabel='Page'}={}) {
   const canvas=document.createElement('canvas');
-  canvas.width=Math.round(WIDTH*SCALE);canvas.height=Math.round(HEIGHT*SCALE);
+  let WIDTH=595.28, HEIGHT=841.89, BOTTOM=HEIGHT-52, landscape=false;
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx) throw new Error('Canvas unavailable');
   const pages=[];
@@ -74,6 +75,7 @@ export async function renderA4Pdf(blocks,{header='',pageLabel='Page'}={}) {
   const font=(size,bold=false)=>{ctx.font=(bold?'600 ':'400 ')+size+'px system-ui, sans-serif';};
   const begin=()=>{
     pageNo++;
+    canvas.width=Math.round(WIDTH*SCALE);canvas.height=Math.round(HEIGHT*SCALE);
     ctx.setTransform(canvas.width/WIDTH,0,0,canvas.height/HEIGHT,0,0);
     ctx.fillStyle='#ffffff';ctx.fillRect(0,0,WIDTH,HEIGHT);
     ctx.textBaseline='top';ctx.fillStyle='#243444';
@@ -88,7 +90,7 @@ export async function renderA4Pdf(blocks,{header='',pageLabel='Page'}={}) {
   };
   const finish=async()=>{
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('JPEG encoding failed')),'image/jpeg',0.94));
-    pages.push({width:canvas.width,height:canvas.height,jpeg:new Uint8Array(await blob.arrayBuffer())});
+    pages.push({width:canvas.width,height:canvas.height,landscape,jpeg:new Uint8Array(await blob.arrayBuffer())});
   };
   // Each table has fixed column widths as relative weights. Headers repeat
   // after vertical page breaks, and long cells continue rather than clip.
@@ -98,11 +100,11 @@ export async function renderA4Pdf(blocks,{header='',pageLabel='Page'}={}) {
     const widths=columns.map(c=>(WIDTH-2*MARGIN)*c.weight/total);
     const xs=widths.map((_,i)=>MARGIN+widths.slice(0,i).reduce((n,w)=>n+w,0));
     const size=block.fontSize||9, leading=size*1.35, pad=4;
-    const layout=(cells,bold)=> {
+    const layout=(cells,bold,isHeader=false)=> {
       font(size,bold);
-      return columns.map((_,i)=>wrapReportText(cells[i]??'',widths[i]-2*pad,s=>ctx.measureText(s).width));
+      return columns.map((c,i)=>c.align==='right'&&cells[i]!=null&&!isHeader?[String(cells[i])]:wrapReportText(cells[i]??'',widths[i]-2*pad,s=>ctx.measureText(s).width));
     };
-    const header=layout(columns.map(c=>c.label),true);
+    const header=layout(columns.map(c=>c.label),true,true);
     const headerHeight=Math.max(...header.map(c=>c.length))*leading+2*pad;
     // Arbitrarily long names are represented by short column IDs in wide
     // matrices, with a full legend; headers can never consume a whole page.
@@ -118,8 +120,12 @@ export async function renderA4Pdf(blocks,{header='',pageLabel='Page'}={}) {
         for(let j=0;j<count;j++){
           const s=lines[col][start+j];
           if(s===undefined)continue;
-          const x=columns[col].align==='right'&&!isHeader?xs[col]+widths[col]-pad-ctx.measureText(s).width:xs[col]+pad;
-          ctx.fillText(s,x,y+pad+j*leading);
+          const right=columns[col].align==='right'&&!isHeader;
+          const available=widths[col]-2*pad;
+          font(size,bold);
+          const measured=ctx.measureText(s).width;
+          const x=right?xs[col]+widths[col]-pad-Math.min(measured,available):xs[col]+pad;
+          ctx.fillText(s,x,y+pad+j*leading,available);
         }
       }
       ctx.strokeStyle='#c7d0da';ctx.lineWidth=.45;
@@ -150,7 +156,12 @@ export async function renderA4Pdf(blocks,{header='',pageLabel='Page'}={}) {
   begin();
   try {
     for(const block of blocks){
-      if(block.kind==='pageBreak'){if(y>50){await finish();begin();}continue;}
+      if(block.kind==='pageBreak'){
+        if(y>50)await finish(); else pageNo--;
+        landscape=block.landscape??landscape;
+        WIDTH=landscape?841.89:595.28; HEIGHT=landscape?595.28:841.89; BOTTOM=HEIGHT-52;
+        begin();continue;
+      }
       if(block.kind==='table'){await drawTable(block);continue;}
       const size=block.kind==='title'?19:block.kind==='heading'?14:block.kind==='subheading'?12:10.5;
       const bold=['title','heading','subheading','total','warning'].includes(block.kind);

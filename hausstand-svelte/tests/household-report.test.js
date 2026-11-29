@@ -4,7 +4,7 @@ import { householdReport } from '../src/lib/householdReport.js';
 import { householdReportBlocks, matrixGroups, householdReportFilename } from '../src/lib/householdReportPdf.js';
 import { projectAt } from '../src/lib/projector.js';
 import { ledgerAt } from '../src/lib/ledger.js';
-const people=['a','b','c','d','e','f','future'].map(id=>({id,name:id==='a'?'Änne mit sehr langem Namen':id}));
+const people=['a','b','c','d','e','f','g','h','i','future'].map(id=>({id,name:id==='a'?'Änne mit sehr langem Namen':id}));
 const add=(id,date,shares,price=100)=>({id:'add-'+id,type:'item-added',itemId:id,date,order:1,initialValue:price,
   valuation:{type:'linear',durationYears:2,minimumValue:10},shares,financialMode:'derived',purchaseContributionsCents:{a:price*100}});
 const project={community:{name:'WG / Haus'},people,items:[{id:'i',number:1,name:'Tisch'},{id:'j',number:2,name:'Sofa'},{id:'k',number:3,name:'Zukunft'}],
@@ -31,6 +31,8 @@ test('matrix has items as rows, complete units and identical money columns acros
   const blocks=householdReportBlocks(r,'de',true);
   const matrices=blocks.filter(b=>b.kind==='table'&&b.columns[0].label==='Gegenstand');
   assert.equal(matrices.length,2);
+  assert.ok(blocks.filter(b=>b.kind==='pageBreak').every(b=>b.landscape));
+  assert.equal(matrices[0].columns.length,12);
   assert.deepEqual(matrices[0].rows[0].cells.slice(0,4),matrices[1].rows[0].cells.slice(0,4));
   assert.ok(matrices.flatMap(b=>b.rows[0].cells.slice(4)).includes('0,5'));
   assert.ok(matrices.flatMap(b=>b.rows[0].cells.slice(4)).includes('2'));
@@ -43,6 +45,7 @@ test('matrix has items as rows, complete units and identical money columns acros
 });
 test('empty and large matrices have stable coverage without fabricated shares',()=>{
   assert.deepEqual(matrixGroups([]),[[]]);
+  assert.throws(()=>matrixGroups([],0),RangeError);
   const p=Array.from({length:21},(_,i)=>({id:i}));
   assert.deepEqual(matrixGroups(p).flat(),p);
   const empty=householdReport({people:[],items:[],events:[]},'2025-01-01','2026-11-28');

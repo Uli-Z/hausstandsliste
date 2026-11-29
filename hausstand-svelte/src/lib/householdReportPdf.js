@@ -5,10 +5,11 @@ const copy={
   en:{title:'Household report',download:'Report as PDF',created:'Created on',asOf:'As of',stock:'Active inventory',initial:'Acquisition / initial value',loss:'Cumulative value loss',value:'Current value',ended:'Disposed items (separate)',endValue:'Value at disposal',people:'People summary',inactive:'Inactive / historical',count:'Items',acquired:'Acquired',depreciation:'Value loss',relinquished:'Disposed',other:'Other value change',remaining:'Remaining',balance:'Settlement',matrix:'Ownership share matrix',item:'Item',total:'Money column totals',units:'Share units',legend:'Person key',part:'Column block',none:'No entries at this date.',rules:'Explanations',note:'The matrix covers active inventory. Initial value is the value recorded in the valuation model (including successor items), not necessarily the actual cash purchase amount. Disposed items are shown separately. Value loss is initial value minus value at the reporting date or disposal; a negative loss means appreciation. Each item uses its recorded fixed, linear or declining-balance model, including minimum value. Personal values reflect shares at acquisition and disposal and value changes during ownership. Acquisitions and disposals include uncompensated transfers; other value changes are shown separately. Settlement balances are independent of ownership: positive = receivable, negative = payable. Units represent relative ownership, not percentages; a dash means no share. Money columns and totals are repeated unchanged across column blocks and must not be added.'}
 };
 export const householdReportCopy=lang=>copy[lang==='de'?'de':'en'];
-// A4 portrait: reserve about 60% of the width for the item and money
-// columns, use the rest for up to four owner columns. Always include one
+// A4 portrait for up to four people; A4 landscape for wider matrices,
+// with up to eight owner columns per block. Always include one
 // matrix even for an empty household. Person keys avoid truncation.
-export function matrixGroups(people,size=4){
+export function matrixGroups(people,size=8){
+  if(!Number.isSafeInteger(size)||size<1)throw new RangeError('Invalid matrix group size');
   const result=[];
   for(let i=0;i<people.length;i+=size)result.push(people.slice(i,i+size));
   return result.length?result:[[]];
@@ -46,10 +47,11 @@ export function householdReportBlocks(report,lang,dirty=false){
       money(p.relinquished),money(p.other),money(p.remaining),money(p.balance)]})),8);
   }
   if(!keyed.length)add('text',t.none);
-  const groups=matrixGroups(keyed);
+  const landscape=keyed.length>4;
+  const groups=matrixGroups(keyed,landscape?8:4);
   for(let i=0;i<groups.length;i++){
     const group=groups[i];
-    add('pageBreak','');
+    blocks.push({kind:'pageBreak',landscape});
     add('heading',t.matrix+(groups.length>1?' · '+t.part+' '+(i+1)+' / '+groups.length:''));
     add('text',t.units);
     // Full untruncated names are repeated in the column block legend and
