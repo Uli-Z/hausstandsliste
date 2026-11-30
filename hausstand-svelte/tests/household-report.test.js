@@ -36,7 +36,12 @@ test('matrix has items as rows, complete units and identical money columns acros
   assert.deepEqual(matrices[0].rows[0].cells.slice(0,4),matrices[1].rows[0].cells.slice(0,4));
   assert.ok(matrices.flatMap(b=>b.rows[0].cells.slice(4)).includes('0,5'));
   assert.ok(matrices.flatMap(b=>b.rows[0].cells.slice(4)).includes('2'));
-  assert.ok(matrices.some(m=>m.columns.some(c=>c.label.includes('Änne'))));
+  assert.deepEqual(matrices.flatMap(m=>m.columns.slice(4).map(c=>c.label)),r.people.map((_,i)=>'P'+(i+1)));
+  const legends=blocks.filter(b=>b.kind==='legend');
+  assert.equal(legends.length,matrices.length);
+  assert.ok(legends[0].text.includes(' = ')&&legends[0].text.includes(' · '));
+  assert.equal(blocks.filter(b=>b.kind==='text'&&/^P\d+\b/.test(b.text)).length,0);
+  for(const [i,p] of r.people.entries())assert.ok(legends.some(b=>b.text.includes('P'+(i+1)+' = '+p.name)));
   for(const m of matrices){assert.equal(m.rows[0].cells[0],'#1 Tisch');assert.equal(m.rows.at(-1).total,true);}
   assert.ok(blocks.some(b=>b.kind==='warning'));
   assert.ok(blocks.some(b=>b.text?.includes('Änne mit sehr langem Namen')));
@@ -51,4 +56,23 @@ test('empty and large matrices have stable coverage without fabricated shares',(
   const empty=householdReport({people:[],items:[],events:[]},'2025-01-01','2026-11-28');
   assert.equal(empty.incomplete,false);
   assert.equal(householdReportBlocks(empty,'en').filter(b=>b.kind==='table').length,1);
+});
+
+test('Q72: small matrices use names alone; duplicate and long names use compact stable keys',()=>{
+  const base=householdReport(project,'2025-03-01','2026-11-28');
+  const variants=[
+    {names:['Anna','Ben','Clara'],keys:false},
+    {names:['Anna','Anna','Clara'],keys:true},
+    {names:['Anna','anna','Clara'],keys:true},
+    {names:['Änne mit sehr langem Namen','Ben'],keys:true}
+  ];
+  for(const {names,keys} of variants)for(const lang of ['de','en']){
+    const report={...base,people:names.map((name,i)=>({...base.people[i],name}))};
+    const blocks=householdReportBlocks(report,lang);
+    const matrix=blocks.filter(b=>b.kind==='table').at(-1);
+    assert.deepEqual(matrix.columns.slice(4).map(c=>c.label),keys?names.map((_,i)=>'P'+(i+1)):names);
+    const legends=blocks.filter(b=>b.kind==='legend');
+    assert.equal(legends.length,keys?1:0);
+    if(keys)assert.equal(legends[0].text,names.map((name,i)=>'P'+(i+1)+' = '+name).join('   ·   '));
+  }
 });

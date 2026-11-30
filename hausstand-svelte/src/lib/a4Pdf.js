@@ -163,10 +163,10 @@ export async function renderA4Pdf(blocks,{header='',pageLabel='Page'}={}) {
         begin();continue;
       }
       if(block.kind==='table'){await drawTable(block);continue;}
-      const size=block.kind==='title'?19:block.kind==='heading'?14:block.kind==='subheading'?12:10.5;
+      const size=block.kind==='title'?19:block.kind==='heading'?14:block.kind==='subheading'?12:block.kind==='legend'?8.5:10.5;
       const bold=['title','heading','subheading','total','warning'].includes(block.kind);
-      const leading=size*1.4, before=block.kind==='heading'?12:block.kind==='subheading'?8:0;
-      const after=block.kind==='title'?8:block.kind==='row'||block.kind==='total'?4:6;
+      const leading=size*(block.kind==='legend'?1.25:1.4), before=block.kind==='heading'?12:block.kind==='subheading'?8:0;
+      const after=block.kind==='title'?8:block.kind==='row'||block.kind==='total'||block.kind==='legend'?4:6;
       font(size,bold);
       const right=String(block.amount ?? '');
       const available=WIDTH-2*MARGIN-(right?Math.max(88,ctx.measureText(right).width+18):0);
