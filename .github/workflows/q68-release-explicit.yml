@@ -1,0 +1,68 @@
+name: Q68 PHP import regression and requested release
+on:
+  push:
+    branches: [qa/php-import-2026-11-30]
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bd5fcfcbc1ccca916512a4ae6c1d3700d5aded20
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: hausstand-svelte/package-lock.json
+      - name: Install and test
+        working-directory: hausstand-svelte
+        run: |
+          npm ci
+          npm run check:js
+          npm test
+          npm install --no-save --package-lock=false playwright@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Build exact release and test PHP
+        working-directory: hausstand-svelte
+        env:
+          HAUSSTAND_RELEASE_TAG: v2026.11.30-bd5fcfc
+        run: |
+          npm run build:single
+          npm run build:php
+          php -l dist/hausstand.php
+          php -l server-php/backend.php
+          php server-php/update-test.php
+          node server-php/smoke.mjs
+          node scripts/check-standalone.mjs
+      - name: Real browser PHP import regression
+        working-directory: hausstand-svelte
+        env:
+          HAUSSTAND_Q68_ONLY: '1'
+        run: node tests/browser-qa.mjs
+      - name: Upload verified release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-release
+          path: |
+            hausstand-svelte/dist/hausstand-standalone.html
+            hausstand-svelte/dist/hausstand.php
+          if-no-files-found: error
+  publish:
+    needs: report
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release
+          path: release
+      - name: Publish the requested immutable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Uli-Z/hausstandsliste
+        run: |
+          gh release create 'v2026.11.30-bd5fcfc' --target 'bd5fcfcbc1ccca916512a4ae6c1d3700d5aded20' --title 'Hausstandsliste v2026.11.30-bd5fcfc' --latest --notes 'Q68 hotfix: plain JSON import waits for focus-triggered lease renewal rather than silently dropping the selected file. Explicit import progress, cancellation, error and confirmed success. Server storage remains encrypted. Release gated on unit tests, PHP integration checks and the Chromium regression with delayed renewal.' release/hausstand-standalone.html release/hausstand.php
