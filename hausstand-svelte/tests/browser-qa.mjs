@@ -2450,14 +2450,38 @@ async function q68ServerImportAcceptance(browser) {
     const read=async()=>await(await fetch(url+'?api=read&id='+id)).json();
     const before=await read();
     await input.setInputFiles(file);
+    await page.locator('.notification').filter({hasText:'Import abgebrochen. Das Serverprojekt wurde nicht verändert.'}).waitFor();
     await page.waitForFunction(()=>!document.querySelector('.server-project-import')?.disabled);
     assert.equal((await read()).revision,before.revision,'cancel does not save');
     approve=true;
     await input.setInputFiles({...file,buffer:Buffer.from('invalid JSON')});
     await page.locator('.notification[data-kind="error"]').waitFor();
     assert.equal((await read()).revision,before.revision,'bad JSON does not save');
-    await input.setInputFiles(file);
-    await page.waitForResponse(r=>r.url().includes('api=save')&&r.status()===200);
+    await page.waitForFunction(()=>!document.querySelector('.server-project-import')?.disabled);
+    // Reproduce the native picker focus race deterministically: hold the renew
+    // request open while the user selects the very same file again.
+    let releaseRenew, sawRenew;
+    const renewGate=new Promise(resolve=>{releaseRenew=resolve;});
+    const renewStarted=new Promise(resolve=>{sawRenew=resolve;});
+    await page.route('**/hausstand.php?api=renew',async route=>{
+      sawRenew();
+      await renewGate;
+      await route.continue();
+    });
+    try {
+      await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+      await renewStarted;
+      await page.locator('.server-edit-status').waitFor();
+      assert.ok(await input.isEnabled(),'Q68: focus-triggered renewal must not disable the file picker');
+      const committed=page.waitForResponse(r=>r.url().includes('api=save')&&r.status()===200);
+      await input.setInputFiles(file);
+      releaseRenew();
+      await committed;
+    } finally {
+      releaseRenew();
+      await page.unroute('**/hausstand.php?api=renew');
+    }
+    await page.locator('.notification').filter({hasText:'Die Sicherung wurde auf dem Server wiederhergestellt.'}).waitFor();
     await page.getByText('Offline import',{exact:true}).first().waitFor();
     const packet=await read();
     assert.equal(packet.revision,before.revision+1);
@@ -2469,6 +2493,9 @@ async function q68ServerImportAcceptance(browser) {
     assert.ok(prior.versionHistory.entries.every(e=>decoded.project.versionHistory.entries.some(v=>v.id===e.id)));
     assert.equal((await readPortableVersion(decoded.project,decoded.project.versionHistory.entries.at(-1).id)).community.name,'Server before import');
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
+    await page.reload();
+    await page.getByText('Offline import',{exact:true}).first().waitFor();
+    assert.equal((await read()).revision,before.revision+1);
   } finally {await context.close();php.kill();await rm(root,{recursive:true,force:true});}
 }
 
@@ -2711,6 +2738,10 @@ async function acceptance(name, run) {
 
 try {
   browser = await chromium.launch({ headless: true });
+  if (process.env.HAUSSTAND_Q68_ONLY === '1') {
+    await q68ServerImportAcceptance(browser);
+    console.log('Q68 PHP import including delayed lease renewal passed');
+  } else {
   const offlineServer = await makeHttpServer();
   server = offlineServer.server;
   await acceptance('Chromium Q70/Q71 household PDF', () => householdReportAcceptance(browser, offlineServer.url));
@@ -2763,6 +2794,7 @@ try {
     });
   }
   if (failures.length) throw new AggregateError(failures, failures.length + ' browser QA scenario(s) failed');
+  }
 } finally {
   for (const extra of extraBrowsers) await extra.close();
   if (browser) await browser.close();

@@ -80,6 +80,7 @@
   let onlineEditing = false;
   let onlineProjectOpen = false;
   let storageBusy = false;
+  let serverLeaseChecking = false;
   let timeTravelControl;
   let dateToggleButton;
   let historyOpen=false;
@@ -300,7 +301,7 @@
 <NotificationStack/>
 
 {#if SERVER_MODE}
-  <ServerSession bind:this={serverSession} bind:authenticated={serverAuthenticated} bind:editing={serverEditing} bind:saving={serverSaving} bind:mailRetryRevision={mailRetryRevision} bind:busy={storageBusy}/>
+  <ServerSession bind:this={serverSession} bind:authenticated={serverAuthenticated} bind:editing={serverEditing} bind:saving={serverSaving} bind:mailRetryRevision={mailRetryRevision} bind:busy={storageBusy} bind:leaseChecking={serverLeaseChecking}/>
 {/if}
 {#if (SERVER_MODE && serverAuthenticated) || (!SERVER_MODE && localReady)}
 <div class="app-shell">
@@ -534,7 +535,7 @@
             <h2>{$translate('session.backup')}</h2>
             <p>{$translate('session.backupHint')}</p>
             <button type="button" class="outline-action" disabled={storageBusy} on:click={() => serverSession?.downloadBackup()}>{$translate('session.backupDownload')}</button>
-            <label>{$translate('session.backupUpload')}<input class="server-project-import" type="file" accept="application/json,.json" disabled={storageBusy || !serverEditing || $appState.readOnly || $appState.dirty} on:change={event => serverSession?.restoreBackup(event)} /></label>
+            <label>{$translate('session.backupUpload')}<input class="server-project-import" type="file" accept="application/json,.json" disabled={(storageBusy && !serverLeaseChecking) || !serverEditing || $appState.readOnly || $appState.dirty} on:change={event => serverSession ? serverSession.restoreBackup(event) : showFeedback($translate('session.unreachable'), true)} /></label>
             {#if !serverEditing || $appState.readOnly}<p class="muted">{$translate('session.restoreReadOnly')}</p>
             {:else if $appState.dirty}<p class="muted">{$translate('session.saveFirst')}</p>{/if}
           </section>

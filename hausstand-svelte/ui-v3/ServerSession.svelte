@@ -14,6 +14,8 @@
   export let authenticated = false;
   export let editing = false;
   export let busy = false;
+  export let leaseChecking = false;
+  let leaseCheck = null;
   export let saving = false;
   export let mailRetryRevision = null;
   // Session actions report directly to the shared stack, independent of navigation.
@@ -34,7 +36,7 @@
 
   // Check the server's existing lease rather than assuming that a tab retains
   // write permission indefinitely. Do not renew hidden or signed-out tabs.
-  async function checkLease() {
+  function checkLease() {
     if (!authenticated || !editing || !leaseToken || busy) return;
     if (leaseExpires && Date.now() >= leaseExpires * 1000) {
       const reason = serverErrorMessage('leaseExpired',409);
@@ -42,15 +44,23 @@
       return;
     }
     if (document.visibilityState !== 'visible') return;
+    leaseChecking = true;
     busy = true;
-    try {
-      const result = await api('renew', {});
-      leaseExpires = result.expiresAt;
-    } catch (e) {
-      // A transient network failure does not revoke a still-valid lease.
-      // The existing API guard handles explicit server rejection immediately.
-      if (!editing) sessionNotice('session.leaseLost', 'error', {reason:localizeDiagnostic(e.message)});
-    } finally { busy = false; }
+    // Returning from a native file picker also fires focus/visibility events.
+    // Keep this request joinable so a selected file cannot be dropped.
+    leaseCheck = (async () => {
+      try {
+        const result = await api('renew', {});
+        leaseExpires = result.expiresAt;
+      } catch (e) {
+        // A transient network failure does not revoke a still-valid lease.
+        if (!editing) sessionNotice('session.leaseLost', 'error', {reason:localizeDiagnostic(e.message)});
+      } finally {
+        busy = false;
+        leaseChecking = false;
+        leaseCheck = null;
+      }
+    })();
   }
 
   // The key is non-extractable; the saved passphrase is encrypted at rest in IndexedDB.
@@ -284,33 +294,39 @@
     } catch (e) { sessionNotice('session.backupFailed', 'error', {reason:localizeDiagnostic(e.message)}); } finally { busy = false; }
   }
   export async function restoreBackup(event) {
-    const file = event.currentTarget.files?.[0]; event.currentTarget.value = '';
-    if (!file || busy) return;
+    // Capture the File before awaiting anything; the input can be reset or unmounted.
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (leaseCheck) await leaseCheck;
+    if (busy) { sessionNotice('storage.busy', 'warning'); return; }
     if (!authenticated || !editing || !leaseToken || $appState.readOnly) {
       sessionNotice('session.restoreReadOnly', 'error'); return;
     }
     if ($appState.dirty) { sessionNotice('session.saveFirst', 'error'); return; }
     busy = true;
+    sessionNotice('session.importReading', 'info', {file:file.name});
     // Freeze domain writes throughout the import, including during file parsing
     // and encryption. Explicit server lease failure keeps the UI read-only.
     appState.setReadOnly(true);
     try {
       let data;
-      try { data = JSON.parse(await file.text()); }
+      try { data = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); }
       catch { throw new Error($translate('storage.invalidJson')); }
       if (isEncryptedEnvelope(data)) {
         const backupPassword = prompt($translate('session.backupPassword'));
-        if (!backupPassword) return;
+        if (!backupPassword) { sessionNotice('session.importCancelled', 'info'); return; }
         data = (await decryptProject(data, backupPassword)).project;
       }
       const project = requireProjectFile(data);
       const previous = $appState.savedProject;
       const {saved,replacesHistory} = await prepareServerReplacement(project,previous);
-      if (!confirm($translate('session.importConfirm',{name:project.community.name,file:file.name}))) return;
+      if (!confirm($translate('session.importConfirm',{name:project.community.name,file:file.name}))) { sessionNotice('session.importCancelled', 'info'); return; }
       if (replacesHistory) {
-        if (!confirm($translate('session.importHistoryConflict'))) return;
+        if (!confirm($translate('session.importHistoryConflict'))) { sessionNotice('session.importCancelled', 'info'); return; }
         await downloadEncryptedBackup(previous, 'hausstand-vor-import.enc.json');
-        if (!confirm($translate('session.importBackupConfirm'))) return;
+        if (!confirm($translate('session.importBackupConfirm'))) { sessionNotice('session.importCancelled', 'info'); return; }
       }
       saving = true;
       const envelope = await encryptProject(exportProject(saved, $appState.asOfDate), activePassword, editToken);
@@ -319,6 +335,7 @@
       revision = result.revision; leaseExpires = result.expiresAt;
       appState.importProject(saved, {secure:true, readOnly:false});
       reportConfirmedSave(result);
+      sessionNotice('session.restoreOk');
     } catch(e) { sessionNotice('session.restoreFailed', 'error', {reason:localizeDiagnostic(e.message)}); }
     finally {
       if (authenticated && editing && leaseToken) appState.setReadOnly(false);
