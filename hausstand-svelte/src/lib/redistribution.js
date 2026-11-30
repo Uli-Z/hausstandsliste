@@ -88,6 +88,18 @@ export function buildRedistributionItemRows(baseProjection, changes = [], itemId
   });
 }
 
+// The bulk chooser scopes the existing builders, never modifies the source
+// projection, and uses staged shares so a later shortcut preserves earlier edits.
+// null means all active items; an empty selection means no items, never all.
+export function scopeRedistributionProjection(base, itemIds = null, changes = []) {
+  if (!base) return {activeItems: []};
+  const ids = itemIds === null ? null : new Set(itemIds);
+  const staged = new Map(changes.map(change => [change.itemId, change.shares]));
+  return {...base, activeItems: base.activeItems
+    .filter(item => ids === null || ids.has(item.id))
+    .map(item => ({...item, shares: {...(staged.get(item.id) ?? item.shares)}}))};
+}
+
 /**
  * Erzeugt eine Liste von Änderungen für eine Umverteilung, um alle Anteile einer Person
  * auf eine andere zu übertragen.

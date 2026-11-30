@@ -13,7 +13,8 @@
     buildRemovePersonChanges, 
     soleOwnedItems, 
     buildAddPersonChanges,
-    sharesEqual
+    sharesEqual,
+    scopeRedistributionProjection
   } from '../src/lib/redistribution.js';
   import ShareEditor from './ShareEditor.svelte';
   import { validShareMap } from '../src/lib/shareUnits.js';
@@ -48,6 +49,31 @@
   // Sub-Modals
   let activeSubModal = null; // 'item', 'special-transfer', 'special-remove', 'special-add'
   let subModalData = {};
+  let bulkScope = 'all';
+  let bulkItemIds = [];
+  let bulkSearch = '';
+  $: bulkMatches = itemRows.filter(row => row.itemName.toLocaleLowerCase().includes(bulkSearch.trim().toLocaleLowerCase()));
+  $: bulkProjection = scopeRedistributionProjection(preview.base, bulkScope === 'all' ? null : bulkItemIds, redistribution?.changes || []);
+  $: bulkCount = bulkProjection.activeItems.length;
+  $: bulkValid = bulkCount > 0 && dateValid && (activeSubModal === 'special-transfer'
+    ? people.some(p => p.id === subModalData.sourceId) && people.some(p => p.id === subModalData.targetId) && subModalData.sourceId !== subModalData.targetId
+    : activeSubModal === 'special-remove' ? people.some(p => p.id === subModalData.sourceId)
+    : activeSubModal === 'special-add' && people.some(p => p.id === subModalData.targetId) && Number.isFinite(Number(subModalData.units)) && Number(subModalData.units) > 0);
+
+  function openBulk(type, data) {
+    activeSubModal = type;
+    subModalData = data;
+    bulkScope = 'all';
+    bulkItemIds = [];
+    bulkSearch = '';
+  }
+  function toggleBulkItem(id, checked) {
+    bulkItemIds = checked ? [...new Set([...bulkItemIds,id])] : bulkItemIds.filter(entry => entry !== id);
+  }
+  function selectVisible(checked) {
+    const visible = new Set(bulkMatches.map(row => row.itemId));
+    bulkItemIds = checked ? [...new Set([...bulkItemIds,...visible])] : bulkItemIds.filter(id => !visible.has(id));
+  }
 
   function upsertChange(itemId, shares) {
     if (!validShareMap(shares)) { notifyError($translate('forms.invalidShares')); return false; }
@@ -76,17 +102,21 @@
   }
 
   function applySpecial() {
+    if (!bulkValid || $appState.readOnly) return;
     let changes = [];
     if (activeSubModal === 'special-transfer') {
-      changes = buildTransferChanges(preview.base, subModalData.sourceId, subModalData.targetId);
+      changes = buildTransferChanges(bulkProjection, subModalData.sourceId, subModalData.targetId);
     } else if (activeSubModal === 'special-remove') {
-      const blocked = soleOwnedItems(preview.base, subModalData.sourceId);
+      const blocked = soleOwnedItems(bulkProjection, subModalData.sourceId);
       if (blocked.length) {
         notifyError($translate('dialog.lastOwners', { items: blocked.map(itemDisplayName).join(', ') }));
       }
-      changes = buildRemovePersonChanges(preview.base, subModalData.sourceId);
+      changes = buildRemovePersonChanges(bulkProjection, subModalData.sourceId);
     } else if (activeSubModal === 'special-add') {
-      changes = buildAddPersonChanges(preview.base, subModalData.targetId, Number(subModalData.units) || 1);
+      changes = buildAddPersonChanges(bulkProjection, subModalData.targetId, Number(subModalData.units));
+    }
+    if (changes.some(c => !validShareMap(c.shares) || shareTotal(normShares(c.shares)) <= 0)) {
+      notifyError($translate('forms.invalidShares')); return;
     }
     for (const c of changes) upsertChange(c.itemId, c.shares);
     activeSubModal = null;
@@ -134,6 +164,19 @@
         </section>
         {#if !dateValid}<p role="alert" class="notice warn">{$translate('timeTravel.invalidDate')}</p>{/if}
         {#if invalidItems.length}<p role="alert" class="notice warn">{$translate('timeTravel.itemsUnavailable')}</p>{/if}
+        <section class="redistribution-advanced" aria-label={$translate('redistribution.moreActions')}>
+          <div class="stack">
+            <strong>{$translate("redistribution.bulkTitle")}</strong>
+            <label>{$translate("ui.description-kc1lkc")}
+              <input bind:value={redistribution.title} placeholder={$translate('redistribution.titleExample')}>
+            </label>
+            <div class="redistribution-bulk-actions">
+              <button class="small" type="button" on:click={() => openBulk('special-transfer', { sourceId: dialog.sourcePersonId || '', targetId: '' })}>{$translate("ui.transfer-all-shares-to-one-person-m0ednu")}</button>
+              <button class="small" type="button" on:click={() => openBulk('special-remove', { sourceId: dialog.sourcePersonId || '' })}>{$translate("ui.remove-a-person-s-shares-from-all-i-1eiw9j2")}</button>
+              <button class="small" type="button" on:click={() => openBulk('special-add', { targetId: '', units: 1 })}>{$translate("ui.give-a-person-shares-in-all-items-9usel9")}</button>
+            </div>
+          </div>
+        </section>
         <section class="redistribution-items">
           <div class="split redistribution-item-heading">
             <strong>{$translate("ui.select-items-and-edit-shares-1wul31y")}</strong>
@@ -148,18 +191,7 @@
             }}
           />
         </section>
-        <section class="redistribution-advanced" aria-label={$translate('redistribution.moreActions')}>
-          <div class="stack">
-            <label>{$translate("ui.description-kc1lkc")}
-              <input bind:value={redistribution.title} placeholder={$translate('redistribution.titleExample')}>
-            </label>
-            <div class="redistribution-bulk-actions">
-              <button class="small" on:click={() => { activeSubModal = 'special-transfer'; subModalData = { sourceId: dialog.sourcePersonId || '', targetId: '' }; }}>{$translate("ui.transfer-all-shares-to-one-person-m0ednu")}</button>
-              <button class="small" on:click={() => { activeSubModal = 'special-remove'; subModalData = { sourceId: dialog.sourcePersonId || '' }; }}>{$translate("ui.remove-a-person-s-shares-from-all-i-1eiw9j2")}</button>
-              <button class="small" on:click={() => { activeSubModal = 'special-add'; subModalData = { targetId: '', units: 1 }; }}>{$translate("ui.give-a-person-shares-in-all-items-9usel9")}</button>
-            </div>
-          </div>
-        </section>
+
       </div>
 
       <div class="stack content-right">
@@ -223,6 +255,32 @@
         </h3>
       </div>
       <div class="modal-body stack">
+        {#if activeSubModal !== 'item'}
+          <section class="bulk-scope stack" aria-label={$translate('redistribution.scope')}>
+            <label>{$translate('redistribution.scope')}
+              <select bind:value={bulkScope}>
+                <option value="all">{$translate('redistribution.scopeAll')}</option>
+                <option value="selected">{$translate('redistribution.scopeSelected')}</option>
+              </select>
+            </label>
+            {#if bulkScope === 'selected'}
+              <input type="search" bind:value={bulkSearch} placeholder={$translate('items.search')} aria-label={$translate('items.searchLabel')}/>
+              <div class="redistribution-bulk-actions">
+                <button type="button" on:click={() => selectVisible(true)} disabled={!bulkMatches.length}>{$translate('redistribution.selectVisible')}</button>
+                <button type="button" on:click={() => selectVisible(false)} disabled={!bulkMatches.length}>{$translate('redistribution.deselectVisible')}</button>
+                <button type="button" on:click={() => bulkItemIds=[]} disabled={!bulkItemIds.length}>{$translate('redistribution.clearSelection')}</button>
+              </div>
+              <div class="bulk-item-options">
+                {#each bulkMatches as row (row.itemId)}
+                  <label class="bulk-item-option"><input type="checkbox" checked={bulkItemIds.includes(row.itemId)} on:change={event => toggleBulkItem(row.itemId,event.currentTarget.checked)}/><span>{row.itemName}</span></label>
+                {:else}
+                  <p class="muted">{$translate('ui.no-items-found-1mb36dv')}</p>
+                {/each}
+              </div>
+            {/if}
+            <p class="muted" aria-live="polite">{$translate('redistribution.scopeCount',{count:bulkCount,total:itemsAtDate.length})}</p>
+          </section>
+        {/if}
         {#if activeSubModal === 'item'}
           <div class="grid-2">
             <div class="stack">
@@ -252,7 +310,7 @@
       </div>
       <div class="modal-footer">
         <button on:click={() => activeSubModal = null}>{$translate("ui.cancel-cl4zc9")}</button>
-        <button class="primary" on:click={() => {
+        <button class="primary" disabled={$appState.readOnly || (activeSubModal !== 'item' && !bulkValid)} on:click={() => {
           if (activeSubModal === 'item') { if (upsertChange(subModalData.item.id, subModalData.shares)) activeSubModal = null; }
           else applySpecial();
         }}>{$translate("ui.apply-opxyc3")}</button>
@@ -270,7 +328,11 @@
   .redistribution-items{display:grid;gap:10px;min-width:0}
   .redistribution-item-heading{align-items:center;flex-wrap:wrap}
   .redistribution-item-heading .small-input{min-width:150px;max-width:210px}
-  .redistribution-advanced{border-top:1px solid var(--border);padding-top:10px}
+  .redistribution-advanced{border-bottom:1px solid var(--border);padding-bottom:10px}
+  .bulk-item-options{max-height:220px;overflow:auto;display:grid;gap:6px}
+  .bulk-item-option{display:flex;align-items:center;gap:8px;min-height:32px;overflow-wrap:anywhere}
+  .bulk-item-option input{width:auto;flex:none}
+  .bulk-scope p{margin:0}
   .redistribution-advanced>.stack{gap:8px}
   .redistribution-bulk-actions{display:flex;gap:8px;flex-wrap:wrap}
   .redistribution-bulk-actions>button{white-space:normal;text-align:left}

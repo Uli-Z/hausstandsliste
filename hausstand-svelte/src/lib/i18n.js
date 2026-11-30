@@ -4,6 +4,14 @@ import { writable, derived, get } from 'svelte/store';
 export const LANGUAGE_KEY = 'hausstand-language';
 export const dictionaries = {
   "en": {
+    "redistribution.bulkTitle": "Bulk actions",
+    "redistribution.scope": "Items affected by this action",
+    "redistribution.scopeAll": "All items at this date",
+    "redistribution.scopeSelected": "Selected items only",
+    "redistribution.selectVisible": "Select visible",
+    "redistribution.deselectVisible": "Deselect visible",
+    "redistribution.clearSelection": "Clear selection",
+    "redistribution.scopeCount": "{count} of {total} items selected",
     "sessionLog.title": "Session history",
     "sessionLog.short": "Changes",
     "sessionLog.intro": "Choose a row to return to the working state immediately after that change. This does not save the file.",
@@ -1070,6 +1078,14 @@ export const dictionaries = {
     "items.give.other": "gives away {count} shares"
   },
   "de": {
+    "redistribution.bulkTitle": "Sammelaktionen",
+    "redistribution.scope": "Betroffene Gegenstände",
+    "redistribution.scopeAll": "Alle Gegenstände zum Stichtag",
+    "redistribution.scopeSelected": "Nur ausgewählte Gegenstände",
+    "redistribution.selectVisible": "Sichtbare auswählen",
+    "redistribution.deselectVisible": "Sichtbare abwählen",
+    "redistribution.clearSelection": "Auswahl leeren",
+    "redistribution.scopeCount": "{count} von {total} Gegenständen ausgewählt",
     "sessionLog.title": "Sitzungsverlauf",
     "sessionLog.short": "Änderungen",
     "sessionLog.intro": "Wähle einen Eintrag, um zum Arbeitsstand direkt nach dieser Änderung zu springen. Die Datei wird dabei nicht gespeichert.",

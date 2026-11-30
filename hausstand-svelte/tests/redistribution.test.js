@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deriveClaims } from '../src/lib/ledger.js';
-import { redistributionPreview, redistributionMarkdown, buildRedistributionItemRows, eventUnitChangeRows } from '../src/lib/redistribution.js';
+import { redistributionPreview, redistributionMarkdown, buildRedistributionItemRows, eventUnitChangeRows, scopeRedistributionProjection, buildTransferChanges, buildRemovePersonChanges, buildAddPersonChanges, soleOwnedItems } from '../src/lib/redistribution.js';
 
 const setup = () => ({
   people: [{ id: 'anna', name: 'Anna' }, { id: 'ben', name: 'Ben' }],
@@ -110,4 +110,28 @@ test('Q36: historical summaries use persisted signed deltas even at zero item va
     {type:'shares-set',itemId:'table',shareUnitDeltas:{clara:2}}]};
   assert.deepEqual(eventUnitChangeRows(grouped).map(r=>r.itemId),['chair','table']);
   assert.deepEqual(grouped.events[0],single);
+});
+
+test('Q26: bulk scope excludes unselected and unavailable items; empty scope never means all',()=>{
+  const base={activeItems:[
+    {id:'a',shares:{anna:1,ben:2}},
+    {id:'b',shares:{ben:3}},
+    {id:'c',shares:{anna:2,ben:1}}
+  ]};
+  const before=JSON.stringify(base);
+  const selected=scopeRedistributionProjection(base,['a','missing','a']);
+  assert.deepEqual(buildTransferChanges(selected,'ben','anna'),[{itemId:'a',shares:{anna:3}}]);
+  assert.deepEqual(buildRemovePersonChanges(selected,'ben'),[{itemId:'a',shares:{anna:1}}]);
+  assert.deepEqual(buildAddPersonChanges(selected,'ben',4),[{itemId:'a',shares:{anna:1,ben:4}}]);
+  assert.deepEqual(scopeRedistributionProjection(base,[]).activeItems,[]);
+  assert.equal(scopeRedistributionProjection(base,null).activeItems.length,3);
+  assert.deepEqual(soleOwnedItems(scopeRedistributionProjection(base,['b']),'ben').map(i=>i.id),['b']);
+  assert.equal(JSON.stringify(base),before);
+});
+test('Q26: bulk shortcuts build on previous draft changes without touching other items',()=>{
+  const base={activeItems:[{id:'a',shares:{ben:1}},{id:'b',shares:{ben:2}}]};
+  const staged=[{itemId:'a',shares:{ben:1,anna:2}},{itemId:'b',shares:{anna:4}}];
+  const scoped=scopeRedistributionProjection(base,['a'],staged);
+  assert.deepEqual(buildTransferChanges(scoped,'ben','anna'),[{itemId:'a',shares:{anna:3}}]);
+  assert.deepEqual(staged,[{itemId:'a',shares:{ben:1,anna:2}},{itemId:'b',shares:{anna:4}}]);
 });
