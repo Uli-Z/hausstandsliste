@@ -1569,6 +1569,56 @@ async function shareDeltaAcceptance(browser,url) {
   } finally {await context.close();}
 }
 
+async function bulkScopeAcceptance(browser,url) {
+  for (const [locale,width] of [['de-DE',375],['en-GB',1280]]) {
+    const context=await browser.newContext({locale,viewport:{width,height:820}});
+    try {
+      const page=await context.newPage(), errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      await bootFixture(page,url);
+      const project=structuredClone(fixture);
+      project.items.push({id:'sofa',name:'Sofa',tags:[]});
+      project.events.push({...project.events.find(e=>e.id==='purchase'),id:'purchase-sofa',itemId:'sofa',name:'Sofa',order:2});
+      await page.evaluate(({key,copy})=>localStorage.setItem(key,JSON.stringify(copy)),{key,copy:oneSaved(project)});
+      await page.reload();
+      await page.getByText('Browser-Abnahme').first().waitFor();
+      const snapshot=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).project,key);
+      const before=await snapshot();
+      await page.locator('[data-overview-action="transfer"]').click();
+      const main=page.locator('.large-modal');
+      await main.locator('.redistribution-advanced input').fill('Q26 scoped transfer');
+      await main.locator('.redistribution-advanced .redistribution-bulk-actions button').first().click();
+      const sub=page.locator('.sub-modal .modal');
+      await sub.locator('.bulk-scope select').selectOption('selected');
+      await sub.locator('.form-grid select').nth(0).selectOption('ben');
+      await sub.locator('.form-grid select').nth(1).selectOption('anna');
+      const apply=sub.locator('.modal-footer .primary');
+      assert.ok(await apply.isDisabled(),'empty subset must never act on all items');
+      const search=sub.locator('.bulk-scope input[type=search]');
+      await search.fill('Sofa');
+      await sub.locator('.bulk-scope .redistribution-bulk-actions button').nth(0).click();
+      await search.fill('Kühlschrank');
+      await sub.locator('.bulk-scope .redistribution-bulk-actions button').nth(0).click();
+      await sub.locator('.bulk-scope .redistribution-bulk-actions button').nth(1).click();
+      assert.equal(await sub.locator('.bulk-scope input[type=checkbox]').isChecked(),false);
+      await search.fill('Sofa');
+      assert.equal(await sub.locator('.bulk-scope input[type=checkbox]').isChecked(),true,'selection survives filtering');
+      assert.ok(await apply.isEnabled());
+      await apply.click();
+      await sub.waitFor({state:'hidden'});
+      assert.equal(await main.locator('.redistribution-item-card.is-changed').count(),1);
+      assert.match(await main.locator('.redistribution-item-card.is-changed').innerText(),/Sofa/);
+      assert.deepEqual((await snapshot()).events,before.events);
+      await main.locator('.modal-footer button').nth(1).click();
+      await main.waitFor({state:'hidden'});
+      const after=await snapshot();
+      const draft=after.drafts.find(d=>d.title==='Q26 scoped transfer');
+      assert.deepEqual(draft.changes,[{itemId:'sofa',shares:{anna:2,clara:1}}]);
+      assert.deepEqual(after.events,before.events);
+      assert.deepEqual(errors,[]);
+    } finally {await context.close();}
+  }
+}
 async function unitMovementDisplayAcceptance(browser,url) {
   for (const [locale,width] of [['de-DE',375],['en-GB',1280]]) {
     const context=await browser.newContext({locale,viewport:{width,height:820}});
@@ -2766,6 +2816,7 @@ try {
   await acceptance('Chromium Q06 invalid inputs', () => invalidInputAcceptance(browser, offlineServer.url));
   await acceptance('Chromium Q06 PHP online', () => phpOnline(browser));
   await acceptance('Chromium Q30 signed share changes', () => shareDeltaAcceptance(browser, offlineServer.url));
+  await acceptance('Chromium Q26 scoped bulk actions', () => bulkScopeAcceptance(browser, offlineServer.url));
   await acceptance('Chromium Q36 unit movement display', () => unitMovementDisplayAcceptance(browser, offlineServer.url));
   await acceptance('Chromium Q25 whole cards', () => wholeCardAcceptance(browser, offlineServer.url));
   await acceptance('Chromium Q29 compact names', () => overviewNamesAcceptance(browser, offlineServer.url));
@@ -2784,6 +2835,7 @@ try {
       await acceptance(name + ' Q32 item entry', () => itemEntryAcceptance(additional, offlineServer.url, name));
       await acceptance(name + ' Q32/Q33 long list', () => itemEntryLongListAcceptance(additional, offlineServer.url, name));
       await acceptance(name + ' Q33 other form drafts', () => formStateAcceptance(additional, offlineServer.url, name));
+      await acceptance(name + ' Q26 scoped bulk actions', () => bulkScopeAcceptance(additional, offlineServer.url));
       await acceptance(name + ' Q36 unit movement display', () => unitMovementDisplayAcceptance(additional, offlineServer.url));
       await acceptance(name + ' Q25 whole cards', () => wholeCardAcceptance(additional, offlineServer.url));
       await acceptance(name + ' Q29 compact names', () => overviewNamesAcceptance(additional, offlineServer.url));
