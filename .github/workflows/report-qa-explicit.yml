@@ -1,4 +1,4 @@
-name: Focused report acceptance (explicit QA branch)
+name: Explicit report QA and requested PHP release
 on:
   push:
     branches: [qa/reports-2026-11-29]
@@ -7,28 +7,41 @@ permissions:
 jobs:
   report:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: f27c41c35e3abde9ebe74f2ff745a517890d72c5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: hausstand-svelte/package-lock.json
-      - name: Install test tools
+      - name: Install and test
         working-directory: hausstand-svelte
         run: |
           npm ci
+          npm run check:js
+          npm test
           npm install --no-save --package-lock=false playwright@1.65.1
           npx playwright install --with-deps chromium firefox webkit
           sudo apt-get update -qq
           sudo apt-get install -y poppler-utils
-      - name: Build and test reports
+      - name: Build exact release and test PHP
         working-directory: hausstand-svelte
+        env:
+          HAUSSTAND_RELEASE_TAG: v2026.11.30-f27c41c
         run: |
           npm run build:single
           npm run build:php
-          node tests/report-qa.mjs
+          php -l dist/hausstand.php
+          php -l server-php/backend.php
+          php server-php/update-test.php
+          node server-php/smoke.mjs
+          node scripts/check-standalone.mjs
+      - name: Focused browser and PDF acceptance
+        working-directory: hausstand-svelte
+        run: node tests/report-qa.mjs
       - name: Upload synthetic QA PDFs
         if: always()
         uses: actions/upload-artifact@v4
@@ -37,3 +50,27 @@ jobs:
           path: hausstand-svelte/report-qa-output/*.pdf
           if-no-files-found: ignore
           retention-days: 7
+      - name: Upload verified release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-release
+          path: |
+            hausstand-svelte/dist/hausstand-standalone.html
+            hausstand-svelte/dist/hausstand.php
+          if-no-files-found: error
+  publish:
+    needs: report
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release
+          path: release
+      - name: Publish the requested immutable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Uli-Z/hausstandsliste
+        run: |
+          gh release create 'v2026.11.30-f27c41c' --target 'f27c41c35e3abde9ebe74f2ff745a517890d72c5' --title 'Hausstandsliste v2026.11.30-f27c41c' --latest --notes 'Q69–Q71: personal ownership and settlement PDF, household report and ownership matrix; historical dates, read-only PHP export, mixed A4 orientation and pagination. Includes offline HTML and PHP single-file release. Release gated on unit tests, PHP smoke tests and focused Chromium/Firefox/WebKit PDF acceptance.' release/hausstand-standalone.html release/hausstand.php

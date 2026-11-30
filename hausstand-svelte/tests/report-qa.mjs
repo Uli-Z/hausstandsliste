@@ -38,7 +38,8 @@ async function cutoff(page){
   if(!await page.locator('#time-travel-panel').count())await page.locator('.time-travel-toggle').click();
   await page.locator('#state-date').fill(date);
   assert.equal(await page.locator('#state-date').inputValue(),date);
-  await page.locator('.page-heading h1').click();
+  if(await page.locator('#time-travel-panel').isVisible())await page.locator('.time-travel-close').click();
+  await page.locator('#time-travel-panel').waitFor({state:'hidden'});
 }
 async function inspect(file,tag,{landscape=false,minPages=1}={}){
   const target=join(out,tag+'.pdf');
