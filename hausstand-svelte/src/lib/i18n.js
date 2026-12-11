@@ -4,6 +4,13 @@ import { writable, derived, get } from 'svelte/store';
 export const LANGUAGE_KEY = 'hausstand-language';
 export const dictionaries = {
   "en": {
+    "about.title": "About Hausstandsliste",
+    "about.description": "Shared ownership tracker for household belongings.",
+    "about.version": "Version",
+    "about.license": "License",
+    "about.noLicense": "No license declared in the repository.",
+    "about.repository": "GitHub repository",
+    "about.releases": "Downloads and release notes",
     "history.incomplete": "Historical details could not be reconstructed.",
     "history.before": "Before",
     "history.after": "After",
@@ -1089,6 +1096,13 @@ export const dictionaries = {
     "items.give.other": "gives away {count} shares"
   },
   "de": {
+    "about.title": "Über Hausstandsliste",
+    "about.description": "Gemeinsames Eigentum an Haushaltsgegenständen verwalten.",
+    "about.version": "Version",
+    "about.license": "Lizenz",
+    "about.noLicense": "Im Repository ist keine Lizenz angegeben.",
+    "about.repository": "GitHub-Repository",
+    "about.releases": "Downloads und Versionshinweise",
     "history.incomplete": "Historische Details konnten nicht rekonstruiert werden.",
     "history.before": "Vorher",
     "history.after": "Nachher",
