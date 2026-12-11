@@ -11,3 +11,9 @@ Previously implemented features were manually accepted by the project owner. His
 No P1 development tasks are currently planned.
 
 See [AGENTS.md](../AGENTS.md) for development rules. Write new documentation and task descriptions in English.
+
+## Q74 — ownership history and personal value evolution
+
+Implemented initial read-only historical detail projection and full-width item/person timelines. Show absolute share units over the total, percentages as secondary information, and cent-exact before/after ownership values; include passive value changes, purchase funding, and item departures. The personal chart compares the original purchase-price allocation of holdings at each date with their depreciated value. Financial-only events can be hidden; no claims chart. Existing file schema and financial event semantics are unchanged.
+
+Remaining development: verify the new build and focused browser interactions, optimize chart sampling for large histories, expose chart event navigation and complete the ownership reconciliation presentation. Keep documentation in English.
