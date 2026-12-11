@@ -27,6 +27,21 @@ check(updateArtifactProblem($code.'x',$release)==='integrity','wrong digest');
 $old=str_replace(HAUSSTAND_UPDATE_CONTRACT,'unsupported',$code);
 $release['digest']='sha256:'.hash('sha256',$old);
 check(updateArtifactProblem($old,$release)==='incompatible','incompatible old release blocked');
+// Unified releases must remain compatible with existing PHP installations.
+// The HTML asset may appear before the PHP asset and must never be selected.
+$tag = 'v2026.12.11-example-1';
+$unifiedCode = str_replace("define('HAUSSTAND_RELEASE_TAG', 'php-7');", "define('HAUSSTAND_RELEASE_TAG', '" . $tag . "');", $code);
+$unified = fixture($tag, '2026-12-11T00:00:00Z', ['assets'=>[
+    ['name'=>'hausstand-standalone.html','state'=>'uploaded','id'=>20,'digest'=>'sha256:' . str_repeat('b',64)],
+    ['name'=>'hausstand.php','state'=>'uploaded','id'=>21,'digest'=>'sha256:' . hash('sha256',$unifiedCode)]
+]]);
+$eligible = updateReleaseList([$unified, ...$releases]);
+check($eligible[0]['tag']===$tag && $eligible[0]['assetId']===21,'unified release selects only PHP asset');
+check(updateArtifactProblem($unifiedCode,$eligible[0])===null,'unified PHP artifact passes existing compatibility contract');
+check(updateSelectRelease($eligible,'php-7')!==null,'legacy PHP release remains selectable');
+$htmlOnly = $unified;
+$htmlOnly['assets'] = [$unified['assets'][0]];
+check(updateReleaseList([$htmlOnly])===[],'HTML-only release is not a PHP update');
 echo "Q52 release selection and artifact validation passed\n";
 
  // S05: deterministic time and isolated private directory, no external network.
