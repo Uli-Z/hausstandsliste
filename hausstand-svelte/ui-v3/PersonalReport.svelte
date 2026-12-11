@@ -30,12 +30,12 @@
     {#if report.incomplete}<p role="alert">{t.incomplete}</p>{/if}
     <p class="context-note">{t.note}</p>
     <h3>{t.assets}</h3>
-    <table><tbody>{#each assetLines as [key, sign]}<tr><th scope="row">{t[key]}</th><td class="money">{reportMoney(sign * report.totals[key], $locale)}</td></tr>{/each}</tbody></table>
-    <h3>{t.payments}</h3>
+    <table><tbody>{#each assetLines.filter(([key])=>key!=='remaining' && report.totals[key]) as [key, sign]}<tr><th scope="row">{t[key]}</th><td class="money">{sign>0?"+":""}{reportMoney(sign * report.totals[key], $locale)}</td></tr>{/each}<tr class="ownership-total"><th scope="row"><strong>{t.remaining}</strong></th><td class="money"><strong>{reportMoney(report.totals.remaining,$locale)}</strong></td></tr></tbody></table>
+    <details><summary>{t.payments}</summary>
     <table><tbody>
       {#each paymentLines as [key, sign]}<tr><th scope="row">{t[key]}</th><td class="money">{reportMoney(sign * report.finance[key], $locale)}</td></tr>{/each}
       {#each ['balance','receivables','liabilities'] as key}<tr><th scope="row">{t[key]}</th><td class="money"><strong>{reportMoney(report[key], $locale)}</strong></td></tr>{/each}
-    </tbody></table>
+    </tbody></table></details>
   </div>
 </section>
 {/if}
@@ -44,4 +44,6 @@
   .report-actions{display:flex;gap:8px;flex-wrap:wrap}
   .personal-report th{text-align:left;font-weight:400;white-space:normal}
   .personal-report td{white-space:nowrap}
+  .ownership-total{border-top:2px solid var(--border)}
+  summary{cursor:pointer;font-weight:600;padding:8px 0}
 </style>
