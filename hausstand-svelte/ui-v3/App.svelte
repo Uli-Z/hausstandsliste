@@ -4,7 +4,7 @@
   import { locale, languagePreference, setLanguage, resolveLocale, translate, pluralMessage, formatDate } from '../src/lib/i18n.js';
   import { prepareDialogNumber, finishDialogNumber } from './form-behavior.js';
   import { appState, projection, ledger } from '../src/stores/projectStore.js';
-  import { loadWorkingCopy, exportProject } from '../src/lib/persistence.js';
+  import { loadWorkingCopy, exportProject, downloadProject } from '../src/lib/persistence.js';
   import { connectRouteHistory, routeSection } from '../src/lib/navigation.js';
   import { historyShortcut } from '../src/lib/sessionUndo.js';
   import { sessionChangeText } from '../src/lib/sessionLog.js';
@@ -15,7 +15,7 @@
   import { downloadHouseholdReport, householdReportCopy } from '../src/lib/householdReportPdf.js';
   import { reportCopy } from '../src/lib/personalReportPrint.js';
   import { money } from '../src/lib/domain.js';
-  import { verifyPortableHistory } from '../src/lib/versionHistory.js';
+  import { verifyPortableHistory, createPortableSave } from '../src/lib/versionHistory.js';
   import { requireShareEventFormat } from '../src/lib/shareUnits.js';
   import { addDays, eventDates, todayISO } from '../src/lib/util.js';
   import Timeline from './Timeline.svelte';
@@ -68,6 +68,19 @@
   }
   $: syncRouteConnection(mounted && (SERVER_MODE ? serverAuthenticated : localReady));
   $: activeSection = routeSection(route);
+  let plainExportBusy = false;
+  async function exportPlainCopy() {
+    if (plainExportBusy || storageBusy) return;
+    if (!confirm($translate('settings.plainExportConfirm'))) return;
+    plainExportBusy=true;
+    try {
+      const state=$appState;
+      const copy=await createPortableSave(state.project,state.savedProject);
+      downloadProject(copy,state.asOfDate);
+      notifications.notify($translate('settings.plainExportDone'),{kind:'success'});
+    } catch { notifications.notify($translate('settings.plainExportFailed'),{kind:'error'}); }
+    finally { plainExportBusy=false; }
+  }
   let showJson = false;
   let aboutOpen = false;
   let aboutTrigger;
@@ -591,6 +604,11 @@
             rotate={(current,next,repeated)=>serverSession?.rotatePassword(current,next,repeated)} />
           <section class="ux-panel setting-panel"><h2>{$translate('session.login')}</h2><button type="button" class="outline-action" disabled={storageBusy} on:click={() => serverSession?.logout()}>{$translate('session.logout')}</button></section>
         {/if}
+        <section class="ux-panel setting-panel">
+          <h2>{$translate("settings.plainExportTitle")}</h2>
+          <p class="muted">{$translate("settings.plainExportHint")}</p>
+          <button type="button" class="outline-action" disabled={plainExportBusy || storageBusy} on:click={exportPlainCopy}><ActionIcon name="download" size={17}/>{$translate("settings.plainExportAction")}</button>
+        </section>
         <section class="ux-panel setting-panel"><button type="button" class="outline-action" aria-haspopup="dialog" on:click={openAbout}>{$translate("about.title")}</button></section>
         <section class="ux-panel setting-panel settings-advanced" aria-label={$translate('settings.advanced')}>
           <div class="settings-advanced-body">
