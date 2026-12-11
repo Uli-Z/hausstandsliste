@@ -4,7 +4,8 @@ import { money } from './domain.js';
 import { projectAt } from './projector.js';
 import { label as valuationLabel } from './valuation.js';
 
-const KEY = 'hausstand_svelte_v07_working_copy';
+// Pages previews share the stable site's origin but must not overwrite its working copy.
+const KEY = 'hausstand_svelte_v07_working_copy' + (import.meta.env?.VITE_HAUSSTAND_DEV_PREVIEW === 'true' ? '_dev' : '');
 
 export const loadWorkingCopy = () => {
   const raw = localStorage.getItem(KEY);
