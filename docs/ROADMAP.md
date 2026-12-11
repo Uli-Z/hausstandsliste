@@ -16,20 +16,8 @@ The canonical prioritized work items and their actual acceptance status are in [
 - **Q12 implemented:** 50-step session-only Undo/Redo, Ctrl+Z/Ctrl+Y/Ctrl+Shift+Z and unobtrusive header controls, excluded from file archives.
 - Real Chromium QA of offline save/import/restore, Undo and concurrent PHP editing (see Browser acceptance QA workflow).
 
-## Before regular use
+## Current direction
 
-- Q03–Q05: automated financial, responsive and portable-file browser scenarios passed; physical device and latest UI regression still remain.
-- Q11: real hosting, device and archive-size acceptance.
-- Q06: invalid edits and warnings.
-- S01–S04: real PHP hosting, concurrency, backup email, password/permissions and security checks.
-
-## Planned product improvements
-
-- **Q10/Q16:** Compact opt-in time travel implemented; latest header UI browser acceptance pending.
-- **Q13:** English fallback, automatic German selection and manual override implemented; final localization and accessibility audit pending.
-- **Q20/Q24:** Save & open and local working-copy separation implemented; latest browser acceptance pending.
-- **Q23:** Agent-friendly CLI available; see [CLI documentation](CLI.md).
-- **S05/Q52:** Manual authenticated PHP self-update; implementation and acceptance details are tracked in the task list.
-- **Q09:** Published-page verification.
+Previously implemented features were manually accepted by the project owner on 11 December 2026. The CLI and guarded manual PHP update are available. The [active backlog](WG-PRAXIS-TODO.md) contains only remaining development work. Independent security review and production-specific checks are distinct from feature acceptance.
 
 **Scope boundary:** No banking, recurring expense tracker, legacy format import, separate server history API, parallel UI variants, or real-time multi-editor merge.
