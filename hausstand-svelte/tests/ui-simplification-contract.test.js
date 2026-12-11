@@ -70,7 +70,7 @@ test('item detail has one back control, prominent ownership and directly visible
   assert.ok(!item.includes('class="breadcrumb"'));
   assert.ok(item.includes('item-core-facts'));
   assert.ok(item.includes('<dl class="valuation-detail">'));
-  const hero=item.slice(0,item.indexOf('<section class="grid-2"'));
+  const hero=item.slice(0,item.indexOf('<section class="stack" style="margin-top:16px">'));
   assert.ok(hero.includes('items.startValue') && hero.includes('items.currentValue') && hero.includes('items.minimumValue'));
   assert.ok(hero.includes('<ItemValueCurve'));
   assert.ok(!hero.includes('CompactNames') && !hero.includes('item.shareRows.length'));
