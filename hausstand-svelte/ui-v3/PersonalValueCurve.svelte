@@ -1,29 +1,22 @@
 <script>
-  import { personalValueAt } from '../src/lib/historyDetails.js';
+  import { createEventDispatcher } from 'svelte';
+  import { personalValueSeries } from '../src/lib/historyDetails.js';
   import { translate, locale, formatMoney, formatDate } from '../src/lib/i18n.js';
   export let project;
   export let personId;
   export let asOfDate;
   function build(project,id,date) {
     const end=Date.parse(date+'T00:00:00Z');
-    const dates=(project.events||[]).map(e=>e.date).filter(d=>d&&d<=date).sort();
-    const start=Date.parse((dates[0]||date)+'T00:00:00Z');
+    const points=personalValueSeries(project,id,date);
+    const start=Date.parse(points[0].date+'T00:00:00Z');
     const span=Math.max(86400000,end-start);
-    const sampled=new Set([...dates,date]);
-    for(let i=0;i<=60;i++) sampled.add(new Date(start+(end-start)*i/60).toISOString().slice(0,10));
-    // Include the day before each event to show changes in holdings separately
-    // from gradual depreciation. All points use the shared date projection.
-    for(const d of dates) {
-      const t=Date.parse(d+'T00:00:00Z')-86400000;
-      if(t>=start) sampled.add(new Date(t).toISOString().slice(0,10));
-    }
-    const points=[...sampled].sort().map(d=>personalValueAt(project,id,d));
-    const max=Math.max(1,...points.flatMap(p=>[p.originalCents,p.residualCents]));
+    const max=points.reduce((m,p)=>Math.max(m,p.originalCents,p.residualCents),1);
     const x=d=>38+414*(Date.parse(d+'T00:00:00Z')-start)/span;
     const y=v=>132-110*v/max;
     const path=key=>points.map((p,i)=>(i?'L':'M')+x(p.date)+' '+y(p[key])).join(' ');
-    return {points,max,original:path('originalCents'),residual:path('residualCents'),last:points.at(-1),first:points[0]};
+    return {points,max,original:path('originalCents'),residual:path('residualCents'),last:points.at(-1),first:points[0],markers:points.filter(p=>p.eventId).map(p=>({...p,x:x(p.date),y:y(p.residualCents)}))};
   }
+  const dispatch=createEventDispatcher();
   $: curve=build(project,personId,asOfDate);
 </script>
 <figure class="personal-curve">
@@ -34,11 +27,14 @@
     <div><small>{$translate('history.loss')}</small><strong>{formatMoney((curve.last.originalCents-curve.last.residualCents)/100,$locale)}</strong></div>
   </div>
   <small>{formatMoney(curve.max/100,$locale)}</small>
-  <svg viewBox="0 0 480 154" role="img" aria-label={$translate('history.curveTitle')}>
+  <svg viewBox="0 0 480 154" role="group" aria-label={$translate('history.curveTitle')}>
     <line x1="38" y1="22" x2="38" y2="132" class="axis"/>
     <line x1="38" y1="132" x2="452" y2="132" class="axis"/>
     <path d={curve.original} class="original"/>
     <path d={curve.residual} class="residual"/>
+    {#each curve.markers as marker (marker.eventId)}
+      <circle cx={marker.x} cy={marker.y} r="5" class="marker" role="button" tabindex="0" aria-label={formatDate(marker.date,$locale)+": "+formatMoney(marker.residualCents/100,$locale)} on:click={()=>dispatch("event",marker.eventId)} on:keydown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();dispatch("event",marker.eventId);}}}/>
+    {/each}
   </svg>
   <div class="curve-dates"><small>{formatDate(curve.first.date,$locale)}</small><small>{formatDate(asOfDate,$locale)}</small></div>
   <div class="legend"><span><i class="dashed"></i>{$translate('history.original')}</span><span><i></i>{$translate('history.residual')}</span></div>
@@ -50,6 +46,8 @@
 small,.legend{color:var(--muted);font-size:12px}
 svg{display:block;width:100%;height:auto;max-height:210px}
 .axis{stroke:var(--border)}
+.marker{fill:var(--accent);stroke:var(--panel);stroke-width:1.5;cursor:pointer}
+.marker:focus{stroke:currentColor;stroke-width:3}
 .original,.residual{fill:none;stroke-width:2;stroke-linejoin:round}
 .original{stroke:var(--muted);stroke-dasharray:5 4}
 .residual{stroke:var(--accent)}
