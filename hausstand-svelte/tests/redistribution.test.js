@@ -135,3 +135,47 @@ test('Q26: bulk shortcuts build on previous draft changes without touching other
   assert.deepEqual(buildTransferChanges(scoped,'ben','anna'),[{itemId:'a',shares:{anna:3}}]);
   assert.deepEqual(staged,[{itemId:'a',shares:{ben:1,anna:2}},{itemId:'b',shares:{anna:4}}]);
 });
+
+
+// Q73: compensation is based on the residual value at the effective date,
+// not the purchase price or the date on which the operation is viewed.
+test('Q73: depreciated redistribution preview and executed claims reconcile', async () => {
+  const { executeRedistribution } = await import('../src/lib/itemMutations.js');
+  const { projectAt } = await import('../src/lib/projector.js');
+  for (const [valuation, expected] of [
+    [{type:'linear',durationYears:0.1,minimumValue:60},6000],
+    [{type:'degressive',annualRate:1,minimumValue:60},6000],
+    [{type:'linear',durationYears:0.01,minimumValue:0},0]
+  ]) {
+    for (const financialMode of ['derived','none']) {
+      const project=setup();
+      project.events[0].valuation=valuation;
+      const plan={...redistribution(financialMode),changes:[{itemId:'fridge',shares:{anna:1,ben:1}}]};
+      plan.effectiveDate='2026-03-01';
+      const preview=redistributionPreview(project,plan);
+      assert.equal(preview.itemRows[0].itemValue,expected/100);
+      assert.equal(preview.rows.find(r=>r.personId==='anna')?.delta ?? 0,expected/200);
+      assert.equal(preview.rows.reduce((sum,r)=>sum+Math.round(r.delta*100),0),0);
+      assert.equal(preview.payments[0]?.amount ?? 0,financialMode==='derived'?expected/200:0);
+      const {event}=executeRedistribution(project,plan);
+      const claims=deriveClaims(project,'2026-12-01').filter(c=>c.sourceEventId===event.id);
+      assert.equal(claims[0]?.amountCents ?? 0,financialMode==='derived'?expected/2:0);
+      assert.equal(projectAt(project,plan.effectiveDate).items[0].valueCents,expected);
+      const edit=redistributionPreview(project,{...plan,changes:event.events},{beforeEventId:event.id});
+      assert.deepEqual(edit.rows,preview.rows);
+      assert.deepEqual(edit.payments,preview.payments);
+    }
+  }
+});
+
+test('Q73: calendar depreciation is independent of daylight saving time', async () => {
+  const { execFileSync }=await import('node:child_process');
+  const url=new URL('../src/lib/valuation.js',import.meta.url).href;
+  const script=`import {valueAtCents} from ${JSON.stringify(url)};
+    console.log(valueAtCents({type:'linear',durationYears:1,minimumValue:0},10000,'2026-03-28','2026-03-30'));`;
+  const result=tz=>execFileSync(process.execPath,['--input-type=module','-e',script],
+    {env:{...process.env,TZ:tz},encoding:'utf8'}).trim();
+  assert.equal(result('Europe/Berlin'),result('UTC'));
+  assert.equal(result('America/New_York'),result('UTC'));
+  assert.equal(Number(result('UTC')),Math.round(1000000*(1-2/365.2425)));
+});
