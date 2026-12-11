@@ -70,6 +70,12 @@ export function buildRedistributionItemRows(baseProjection, changes = [], itemId
       valueDelta: deltas.find(entry => entry.personId === personId)?.delta || 0
     }));
 
+    // Unchanged unit counts can still gain or lose residual value when the
+    // total number of units changes. Keep these monetary effects visible.
+    const changedIds = new Set(entries.map(entry => entry.personId));
+    const passiveValuePeople = deltas.filter(row => !changedIds.has(row.personId))
+      .map(row => ({ personId: row.personId, personName: row.personName, valueDelta: row.delta }));
+
     return {
       itemId: item.id,
       itemName: itemDisplayName(item),
@@ -80,7 +86,8 @@ export function buildRedistributionItemRows(baseProjection, changes = [], itemId
       afterShares,
       beforeSummary: formatShares(beforeShares, baseProjection.peopleById),
       afterSummary: formatShares(afterShares, baseProjection.peopleById),
-      changedPeople
+      changedPeople,
+      passiveValuePeople
     };
   }).sort((a, b) => {
     if (a.changed !== b.changed) return a.changed ? -1 : 1;
