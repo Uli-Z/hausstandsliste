@@ -91,4 +91,4 @@ The GitHub Pages workflow and the manual [PHP release workflow](https://github.c
 
 ## About and licensing
 
-The Settings → About dialog displays the build version, declared package license, repository and release links in English or German. No project license has been declared yet; the dialog explicitly reports this rather than implying an open-source license. Unified release builds embed their common release tag in both distributions.
+The Settings → About dialog displays the build version, declared package license, repository and release links in English or German. Hausstandsliste is licensed under the [MIT License](LICENSE). Unified release builds embed their common release tag in both distributions.
