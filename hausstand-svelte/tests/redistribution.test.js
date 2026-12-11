@@ -179,3 +179,21 @@ test('Q73: calendar depreciation is independent of daylight saving time', async 
   assert.equal(result('America/New_York'),result('UTC'));
   assert.equal(Number(result('UTC')),Math.round(1000000*(1-2/365.2425)));
 });
+
+
+test('Q73: item cards reconcile all residual-value changes when only one unit count changes', () => {
+  const project=setup();
+  project.people.push({id:'clara',name:'Clara'});
+  Object.assign(project.events[0],{initialValue:300,valuation:{type:'linear',durationYears:0.01,minimumValue:90},
+    shares:{anna:1,ben:1,clara:1},purchaseContributionsCents:{anna:10000,ben:10000,clara:10000}});
+  const plan={effectiveDate:'2026-03-01',financialMode:'derived',changes:[{itemId:'fridge',shares:{anna:2,ben:1,clara:1}}]};
+  const preview=redistributionPreview(project,plan);
+  const row=preview.itemRows[0];
+  assert.equal(row.itemValue,90);
+  assert.deepEqual(row.changedPeople.map(p=>[p.personId,p.unitsDelta,p.valueDelta]),[['anna',1,15]]);
+  assert.deepEqual(row.passiveValuePeople.map(p=>[p.personId,p.valueDelta]),[['ben',-7.5],['clara',-7.5]]);
+  const visible=[...row.changedPeople,...row.passiveValuePeople];
+  assert.equal(visible.reduce((sum,p)=>sum+Math.round(p.valueDelta*100),0),0);
+  assert.deepEqual(Object.fromEntries(visible.map(p=>[p.personId,p.valueDelta])),
+    Object.fromEntries(preview.rows.map(p=>[p.personId,p.delta])));
+});
