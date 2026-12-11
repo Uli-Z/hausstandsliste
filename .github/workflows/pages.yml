@@ -1,4 +1,4 @@
-name: Deploy Hausstand development preview
+name: Deploy stable and selected development preview
 on:
   push:
     branches: [master]
@@ -51,9 +51,21 @@ jobs:
           npm test
           npm run build:single
           node scripts/check-standalone.mjs
-          mkdir -p dist/pages
-          cp dist/hausstand-standalone.html dist/pages/index.html
+          mkdir -p dist/pages/dev
+          cp dist/hausstand-standalone.html dist/pages/dev/index.html
           touch dist/pages/.nojekyll
+      - name: Fetch latest published standalone release for stable root
+        working-directory: hausstand-svelte
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "hausstand-standalone.html" and .state == "uploaded")) | [.published_at,.tag_name] | @tsv' | sort -r | awk 'NR==1 {print $2}')
+          test -n "$tag"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern hausstand-standalone.html --output dist/pages/index.html
+          test -s dist/pages/index.html
+          test -s dist/pages/dev/index.html
+          echo "Stable: $tag; development: $VITE_HAUSSTAND_RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
       - name: Downloadable Pages preview (also if Pages not yet enabled)
         uses: actions/upload-artifact@v4
         with:
