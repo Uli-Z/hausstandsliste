@@ -15,7 +15,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[dev]')) && 'pages' || format('pages-skip-{0}', github.run_id) }}
   cancel-in-progress: true
 
 jobs:
@@ -33,6 +33,7 @@ jobs:
         run: |
           git merge-base --is-ancestor HEAD origin/master
           echo "VITE_HAUSSTAND_RELEASE_TAG=dev-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
+          echo "VITE_HAUSSTAND_DEV_PREVIEW=true" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
