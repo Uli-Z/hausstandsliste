@@ -59,3 +59,7 @@ The UI uses its own address (`hausstand.php?api=...`); there is no API URL or wo
 Each online project has one current encrypted document containing its portable archive. Technical revisions and an exclusive lease prevent conflicting writes; there is no separate server-side history or real-time merging.
 
 **Limits:** PHP must execute rather than serve the source as text. Project names and technical metadata can be visible on a publicly reachable installation. A lost file password cannot be recovered by the server. Real hosting, access control, recovery and security must be checked before sensitive use; see [Deployment](DEPLOYMENT.md), [Security](SECURITY-AND-ENCRYPTION.md) and [QA](WG-PRAXIS-TODO.md).
+
+## Explicit plaintext export
+
+In both distributions, Settings → Unencrypted export downloads a detached, unencrypted JSON copy of the current working project, including portable version history, after an explicit confidentiality warning. The export does not mark the original project saved, alter its protection, change server storage, or release an editing lease. Keep the downloaded file private; it is not password protected.
