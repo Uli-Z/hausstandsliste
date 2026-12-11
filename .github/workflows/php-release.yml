@@ -47,6 +47,8 @@ jobs:
           npm test
       - name: Build and verify standalone HTML
         working-directory: hausstand-svelte
+        env:
+          VITE_HAUSSTAND_RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
           npm run build:single
           node scripts/check-standalone.mjs
