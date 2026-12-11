@@ -20,6 +20,9 @@
   export let asOfDate;
   export let itemId = null;
   export let personId = null;
+  export let focusEventId = null;
+  let timelineRoot;
+  let lastFocusId = null;
   export let title = 'Änderungsverlauf';
 
   export let preview = false;
@@ -129,6 +132,19 @@
     ...(!preview ? [{key:'cutoff'}] : []),
     ...visiblePast.map(group => ({key:group.key, group}))
   ]);
+  $: if (focusEventId && focusEventId !== lastFocusId && past.length) {
+    lastFocusId=focusEventId;
+    const index=past.findIndex(group=>group.events.some(e=>e.id===focusEventId));
+    if(index>=0) {
+      pastLimit=Math.max(pastLimit,index+1);
+      expandedEventId=focusEventId;
+      tick().then(()=>{
+        const node=[...(timelineRoot?.querySelectorAll('[data-event-id]')||[])].find(el=>el.dataset.eventId===focusEventId);
+        node?.scrollIntoView({block:'center'});
+        node?.querySelector('button')?.focus({preventScroll:true});
+      });
+    }
+  }
   function loadPast() { pastLimit += PAGE_SIZE; }
   function loadFuture() { futureLimit += PAGE_SIZE; }
   // The same actual button is the keyboard/manual fallback. Re-observe after
@@ -197,7 +213,7 @@
   }
 </script>
 
-<section class:panel={!preview} class="timeline-panel" class:timeline-preview={preview}>
+<section bind:this={timelineRoot} class:panel={!preview} class="timeline-panel" class:timeline-preview={preview}>
   {#if !preview}<div class="panel-header"><h2>{localizeGermanText(title)}</h2></div>{/if}
   <div class="panel-body timeline-body">
     {#if personId}<label><input type="checkbox" bind:checked={hideFinance}/> {$translate("history.hideFinance")}</label>{/if}
