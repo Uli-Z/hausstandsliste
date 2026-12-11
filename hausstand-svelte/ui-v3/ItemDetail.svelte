@@ -59,7 +59,7 @@
   </div>
 </section>
 
-<section class="grid-2" style="margin-top:16px">
+<section class="stack" style="margin-top:16px">
   <section class="panel">
     <div class="panel-header ownership-header">
       <h2>{$translate("ui.who-owns-what-16guwgm")}</h2>
@@ -88,7 +88,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section>
     <Timeline project={$appState.project} asOfDate={$appState.asOfDate} itemId={item.id} title={$translate("ui.changes-to-this-item-sq1px7")} />
   </section>
 </section>
