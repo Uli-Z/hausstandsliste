@@ -18,7 +18,7 @@
     <p>{$translate('about.description')}</p>
     <dl>
       <dt>{$translate('about.version')}</dt><dd>{version}</dd>
-      <dt>{$translate('about.license')}</dt><dd>{metadata.license || $translate('about.noLicense')}</dd>
+      <dt>{$translate('about.license')}</dt><dd>{#if metadata.license}<a href={repository+'/blob/master/LICENSE'} target="_blank" rel="noopener noreferrer">{metadata.license}</a>{:else}{$translate('about.noLicense')}{/if}</dd>
     </dl>
     <a href={repository} target="_blank" rel="noopener noreferrer">{$translate('about.repository')}</a>
     <a href={repository+'/releases'} target="_blank" rel="noopener noreferrer">{$translate('about.releases')}</a>
