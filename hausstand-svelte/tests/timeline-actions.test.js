@@ -35,7 +35,7 @@ test('read-only states and unknown events never open a mutation dialog', () => {
 test('both time-travel partitions use accessible whole-row actions without redundant edit buttons', () => {
   assert.equal((timeline.match(/class="event-open-overlay"/g) || []).length, 1);
   assert.equal((timeline.match(/on:click=\{\(\) => activateEvent\(event\)\}/g) || []).length, 1);
-  assert.equal((timeline.match(/aria-expanded=\{interactionForTimelineEvent/g) || []).length, 1);
+  assert.equal((timeline.match(/aria-expanded=\{detailHistory \|\| interactionForTimelineEvent/g) || []).length, 1);
   assert.equal((timeline.match(/class="event-icon"/g) || []).length, 1);
   assert.doesNotMatch(timeline, /class="event-actions"|class="small ghost edit-button"/);
   assert.match(timeline, /type: event\.type === 'claim-settlement-recorded' \? 'settlementEdit'/);
@@ -54,4 +54,10 @@ test('readonly details are present on both sides of the cutoff and strings are l
   for (const key of ['timeline.editEvent', 'timeline.viewDetails', 'timeline.viewOnly']) {
     assert.equal(i18n.split('"' + key + '"').length - 1, 2, key + ' should exist in EN and DE');
   }
+});
+
+test('item and person histories open details before editing', () => {
+  assert.match(timeline, /if \(!detailHistory && interactionForTimelineEvent/);
+  assert.match(timeline, /<HistoryEventDetails \{project\} \{event\} \{itemId\} \{personId\}/);
+  assert.match(timeline, /detailHistory && !\$appState.readOnly/);
 });
