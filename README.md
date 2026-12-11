@@ -88,3 +88,7 @@ The GitHub Pages workflow and the manual [PHP release workflow](https://github.c
 - [Security and encryption](docs/SECURITY-AND-ENCRYPTION.md)
 
 **Development principle:** maintain a single UI and one current project format. Preserve event-based historical calculations, keep in-file history portable, and distinguish implemented code from verified testing.
+
+## About and licensing
+
+The Settings → About dialog displays the build version, declared package license, repository and release links in English or German. No project license has been declared yet; the dialog explicitly reports this rather than implying an open-source license. Unified release builds embed their common release tag in both distributions.
