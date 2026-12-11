@@ -35,7 +35,7 @@
         </div>
 
         {#if row.unitDeltaProblem}<span class="negative small-text" role="alert">{$translate('forms.invalidShares')}</span>{/if}
-        {#if row.changedPeople.length}
+        {#if row.changedPeople.length || row.passiveValuePeople?.length}
           <div class="redistribution-delta-list">
             {#each row.changedPeople as person (person.personId)}
               <div class="redistribution-delta-row">
@@ -43,6 +43,15 @@
                 <span class="muted small-text">
                   {person.unitsDelta > 0 ? '+' : ''}{person.unitsDelta} {$translate('ui.units-1xtsz9u')}
                 </span>
+                <span class:positive={person.valueDelta > 0} class:negative={person.valueDelta < 0} class="money small-text">
+                  {person.valueDelta > 0 ? '+' : ''}{money(person.valueDelta)}
+                </span>
+              </div>
+            {/each}
+            {#each row.passiveValuePeople || [] as person (person.personId)}
+              <div class="redistribution-delta-row passive-value-row">
+                <span>{person.personName}</span>
+                <span class="muted small-text">0 {$translate('ui.units-1xtsz9u')}</span>
                 <span class:positive={person.valueDelta > 0} class:negative={person.valueDelta < 0} class="money small-text">
                   {person.valueDelta > 0 ? '+' : ''}{money(person.valueDelta)}
                 </span>
