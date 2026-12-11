@@ -16,8 +16,10 @@ export const addDays = (iso, days) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 export const yearsBetween = (start, end) => {
-  const a = new Date(`${start}T00:00:00`);
-  const b = new Date(`${end}T00:00:00`);
+  // Calendar dates have no time zone. UTC avoids DST-dependent depreciation
+  // and keeps browser, server and CLI valuations identical.
+  const a = new Date(`${start}T00:00:00Z`);
+  const b = new Date(`${end}T00:00:00Z`);
   if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return 0;
   return Math.max(0, (b - a) / (365.2425 * 24 * 60 * 60 * 1000));
 };
