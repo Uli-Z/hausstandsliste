@@ -8,6 +8,7 @@
   import { connectRouteHistory, routeSection } from '../src/lib/navigation.js';
   import { historyShortcut } from '../src/lib/sessionUndo.js';
   import { sessionChangeText } from '../src/lib/sessionLog.js';
+  import AboutDialog from './AboutDialog.svelte';
   import SessionHistoryDialog from './SessionHistoryDialog.svelte';
   import ResetProjectDialog from './ResetProjectDialog.svelte';
   import { householdReport } from '../src/lib/householdReport.js';
@@ -68,6 +69,10 @@
   $: syncRouteConnection(mounted && (SERVER_MODE ? serverAuthenticated : localReady));
   $: activeSection = routeSection(route);
   let showJson = false;
+  let aboutOpen = false;
+  let aboutTrigger;
+  function openAbout(event) { aboutTrigger=event.currentTarget; appState.dismissDatePicker(); aboutOpen=true; }
+  function closeAbout() { aboutOpen=false; tick().then(()=>aboutTrigger?.focus()); }
   let resetOpen = false;
   let resetTrigger;
   let mobileMoreOpen = false;
@@ -251,7 +256,7 @@
     tick().then(() => dateToggleButton?.focus());
   }
   function handleKeydown(e) {
-    const shortcut = historyShortcut(e, !!$appState.activeDialog || historyOpen || resetOpen);
+    const shortcut = historyShortcut(e, !!$appState.activeDialog || historyOpen || resetOpen || aboutOpen);
     if (shortcut) {
       const changed = shortcut === 'undo' ? appState.undo() : appState.redo();
       if (changed) e.preventDefault();
@@ -586,6 +591,7 @@
             rotate={(current,next,repeated)=>serverSession?.rotatePassword(current,next,repeated)} />
           <section class="ux-panel setting-panel"><h2>{$translate('session.login')}</h2><button type="button" class="outline-action" disabled={storageBusy} on:click={() => serverSession?.logout()}>{$translate('session.logout')}</button></section>
         {/if}
+        <section class="ux-panel setting-panel"><button type="button" class="outline-action" aria-haspopup="dialog" on:click={openAbout}>{$translate("about.title")}</button></section>
         <section class="ux-panel setting-panel settings-advanced" aria-label={$translate('settings.advanced')}>
           <div class="settings-advanced-body">
             <section class="setting-advanced-block">
@@ -635,6 +641,7 @@
     </button>
   </div>
 </nav>
+{#if aboutOpen}<AboutDialog close={closeAbout}/>{/if}
 {#if resetOpen}<ResetProjectDialog server={SERVER_MODE} reset={resetProject} close={closeReset}/>{/if}
 {#if historyOpen}<SessionHistoryDialog log={sessionLog} locked={$appState.readOnly || storageBusy || !!$appState.activeDialog} jump={jumpHistory} close={closeHistory}/>{/if}
 <!-- A primitive session key changes only on intentional dialog transitions. -->
