@@ -1,4 +1,4 @@
-import { projectBeforeEvent, projectAt } from './projector.js';
+import { projectBeforeEvent, projectAt, walkEvents, applyEvent } from './projector.js';
 import { allocateCents } from './centAllocation.js';
 import { valueAtCents } from './valuation.js';
 import { resolveShareEvent } from './shareUnits.js';
@@ -46,4 +46,47 @@ export function personalValueAt(project,personId,date) {
   const holdings=p.allPeople.find(person=>person.id===personId)?.holdings||[];
   return {date,residualCents:holdings.reduce((s,h)=>s+h.valueCents,0),
     originalCents:holdings.reduce((s,h)=>s+(allocateCents(Math.round(h.item.runtime.initialValue*100),h.item.shares)[personId]||0),0)};
+}
+
+// Replay the ordered history once. Sample the live runtime without rebuilding
+// full person/item projections. Retain both sides of ownership event dates.
+export function personalValueSeries(project,personId,asOfDate) {
+  const events=(project.events||[]).filter(e=>e.date&&e.date<=asOfDate).sort((a,b)=>a.date.localeCompare(b.date)||(a.order??0)-(b.order??0));
+  const end=Date.parse(asOfDate+'T00:00:00Z');
+  const start=Date.parse((events[0]?.date||asOfDate)+'T00:00:00Z');
+  const dates=new Set([asOfDate]);
+  for(let i=0;i<=60;i++) dates.add(new Date(start+(end-start)*i/60).toISOString().slice(0,10));
+  for(const e of events) if(['item-added','item-ended','shares-set','redistribution-executed'].includes(e.type)) dates.add(e.date);
+  const state=walkEvents({...project,events:[]},asOfDate,null,project.events||[]);
+  const owned=new Set();
+  const points=[];
+  let index=0;
+  const snapshot=(date,eventId=null)=>{
+    let originalCents=0,residualCents=0;
+    for(const id of owned) {
+      const rt=state.runtime.get(id);
+      originalCents+=allocateCents(Math.round(rt.initialValue*100),rt.shares)[personId]||0;
+      residualCents+=allocateCents(valueAtCents(rt.valuation,rt.initialValue,rt.date,date),rt.shares)[personId]||0;
+    }
+    return {date,eventId,originalCents,residualCents};
+  };
+  const advance=e=>{
+    const ids=[...new Set((e.type==='redistribution-executed'?e.events||[]:[e]).map(c=>c.itemId).filter(Boolean))];
+    const relevantBefore=ids.some(id=>owned.has(id));
+    const before=relevantBefore||ids.length?snapshot(e.date):null;
+    applyEvent(state,e);
+    for(const id of ids) {
+      const rt=state.runtime.get(id);
+      if(rt?.status==='active'&&rt.shares[personId]>0) owned.add(id); else owned.delete(id);
+    }
+    if(before&&(relevantBefore||ids.some(id=>owned.has(id)))) {
+      const after=snapshot(e.date,e.id);
+      if(before.originalCents!==after.originalCents||before.residualCents!==after.residualCents) points.push(before,after);
+    }
+  };
+  for(const date of [...dates].sort()) {
+    while(index<events.length&&events[index].date<=date) advance(events[index++]);
+    points.push(snapshot(date));
+  }
+  return points;
 }
