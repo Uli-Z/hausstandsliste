@@ -28,8 +28,8 @@ The canonical prioritized work items and their actual acceptance status are in [
 - **Q10/Q16:** Compact opt-in time travel implemented; latest header UI browser acceptance pending.
 - **Q13:** English fallback, automatic German selection and manual override implemented; final localization and accessibility audit pending.
 - **Q20/Q24:** Save & open and local working-copy separation implemented; latest browser acceptance pending.
-- **Q23:** Agent-friendly CLI (planned).
-- **S05:** Manual authenticated PHP self-update (planned).
+- **Q23:** Agent-friendly CLI available; see [CLI documentation](CLI.md).
+- **S05/Q52:** Manual authenticated PHP self-update; implementation and acceptance details are tracked in the task list.
 - **Q09:** Published-page verification.
 
 **Scope boundary:** No banking, recurring expense tracker, legacy format import, separate server history API, parallel UI variants, or real-time multi-editor merge.
