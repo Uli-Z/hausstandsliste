@@ -8,9 +8,9 @@ Pages hosts only the HTML with bundled JS/CSS, not the PHP API. The [Pages workf
 
 1. Open [Settings → Pages](https://github.com/Uli-Z/hausstandsliste/settings/pages).
 2. Select **GitHub Actions** under Build and deployment → Source.
-3. Run [Deploy Hausstand to GitHub Pages](https://github.com/Uli-Z/hausstandsliste/actions/workflows/pages.yml) on `master` and verify the deployment.
+3. Run [Deploy stable and selected development preview](https://github.com/Uli-Z/hausstandsliste/actions/workflows/pages.yml) on `master` and verify the deployment.
 
-The published URL is [uli-z.github.io/hausstandsliste/](https://uli-z.github.io/hausstandsliste/). The [24 November 2026 deployment workflow](https://github.com/Uli-Z/hausstandsliste/actions/runs/45363166660) succeeded; independent inspection of the currently served page remains Q09.
+The root [stable site](https://uli-z.github.io/hausstandsliste/) serves the newest published, non-prerelease standalone release asset; [the development site](https://uli-z.github.io/hausstandsliste/dev/) serves a tested selected commit. Normal commits do not build or deploy Pages. Mark the head commit with `[dev]` or start the workflow manually with an optional full commit SHA. The root release is refreshed during the same deployment. The preview has a separate local working-copy key; it does not create a release or affect PHP self-updates.
 
 Alternatively, download the `hausstand-standalone` artifact from a successful [CI run](https://github.com/Uli-Z/hausstandsliste/actions/workflows/ci.yml) and open the HTML locally.
 
