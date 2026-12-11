@@ -4,3 +4,25 @@ dist/
 *.zip
 *.Identifier
 hausstand-svelte/server-php/hausstand-config.php
+
+# Local secrets and private household data
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.bak
+*.backup
+*.sqlite
+*.sqlite3
+*.db
+/private/
+/exports/
+/backups/
+/data-local/
+*.local.json
+*.private.json
+*.hausstand.json
