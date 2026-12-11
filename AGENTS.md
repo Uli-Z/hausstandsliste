@@ -1,6 +1,6 @@
 # Hausstandsliste — development guidance
 
-**Product:** Hausstandsliste — Shared Ownership Tracker. Main development language: English. The UI supports English/German localization and browser-language detection (Q13 final acceptance pending). Do not translate persisted schema or event identifiers.
+**Product:** Hausstandsliste — Shared Ownership Tracker. Main development language: English. The UI supports English/German localization and browser-language detection. Do not translate persisted schema or event identifiers.
 
 ## Single supported application
 
@@ -51,4 +51,4 @@ After every change, inspect the GitHub Actions runs for the exact commit. CI suc
 - [Security](docs/SECURITY-AND-ENCRYPTION.md)
 - [Terminology and future localization](docs/LANGUAGE-AND-TERMINOLOGY.md)
 
-**Verification:** Q03–Q05 automated browser acceptance has passed for the documented scenarios. Q06, Q11, Q13 and later UI changes still have outstanding acceptance tasks; see the prioritized to-do list for exact status. Browser QA is intentionally manual; do not trigger it on every commit. Q10 time travel and Q12 session Undo/Redo are implemented.
+**Verification:** The project owner confirmed manual acceptance of previously implemented features on 11 December 2026. Preserve regression coverage; verify new changes against their exact CI commit. Do not treat manual acceptance as an independent security audit. Keep documentation and task descriptions in English.
