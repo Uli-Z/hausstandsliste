@@ -4,6 +4,17 @@ import { writable, derived, get } from 'svelte/store';
 export const LANGUAGE_KEY = 'hausstand-language';
 export const dictionaries = {
   "en": {
+    "history.incomplete": "Historical details could not be reconstructed.",
+    "history.before": "Before",
+    "history.after": "After",
+    "history.delta": "Value change",
+    "history.funded": "Paid at purchase",
+    "history.personalTotal": "Personal ownership value",
+    "history.curveTitle": "Personal ownership value over time",
+    "history.original": "Without depreciation",
+    "history.residual": "Residual value",
+    "history.loss": "Value reduction of current holdings",
+    "history.hideFinance": "Hide financial-only events",
     "redistribution.bulkTitle": "Bulk actions",
     "redistribution.scope": "Items affected by this action",
     "redistribution.scopeAll": "All items at this date",
@@ -1078,6 +1089,17 @@ export const dictionaries = {
     "items.give.other": "gives away {count} shares"
   },
   "de": {
+    "history.incomplete": "Historische Details konnten nicht rekonstruiert werden.",
+    "history.before": "Vorher",
+    "history.after": "Nachher",
+    "history.delta": "Wertänderung",
+    "history.funded": "Kaufbeitrag",
+    "history.personalTotal": "Persönlicher Eigentumswert",
+    "history.curveTitle": "Persönlicher Eigentumswert im Verlauf",
+    "history.original": "Ohne Abschreibung",
+    "history.residual": "Restwert",
+    "history.loss": "Wertminderung des aktuellen Bestands",
+    "history.hideFinance": "Rein finanzielle Vorgänge ausblenden",
     "redistribution.bulkTitle": "Sammelaktionen",
     "redistribution.scope": "Betroffene Gegenstände",
     "redistribution.scopeAll": "Alle Gegenstände zum Stichtag",
