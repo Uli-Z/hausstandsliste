@@ -4,6 +4,12 @@ import { writable, derived, get } from 'svelte/store';
 export const LANGUAGE_KEY = 'hausstand-language';
 export const dictionaries = {
   "en": {
+    "settings.plainExportTitle": "Unencrypted export",
+    "settings.plainExportHint": "Download a separate JSON copy of the current working project, including its portable history. The file is not password protected. Your original project, encryption and save status remain unchanged.",
+    "settings.plainExportAction": "Export unencrypted JSON",
+    "settings.plainExportConfirm": "The exported file contains your project data and history in plaintext. Anyone with access to the file can read it. Continue?",
+    "settings.plainExportDone": "Unencrypted JSON copy downloaded.",
+    "settings.plainExportFailed": "The unencrypted copy could not be exported.",
     "about.title": "About Hausstandsliste",
     "about.description": "Shared ownership tracker for household belongings.",
     "about.version": "Version",
@@ -1096,6 +1102,12 @@ export const dictionaries = {
     "items.give.other": "gives away {count} shares"
   },
   "de": {
+    "settings.plainExportTitle": "Unverschlüsselter Export",
+    "settings.plainExportHint": "Lade eine separate JSON-Kopie des aktuellen Arbeitsstands einschließlich Versionsgeschichte herunter. Die Datei ist nicht passwortgeschützt. Originalprojekt, Verschlüsselung und Speicherstatus bleiben unverändert.",
+    "settings.plainExportAction": "Unverschlüsselte JSON-Datei exportieren",
+    "settings.plainExportConfirm": "Die exportierte Datei enthält Projektdaten und Versionsgeschichte unverschlüsselt. Jede Person mit Zugriff auf die Datei kann sie lesen. Fortfahren?",
+    "settings.plainExportDone": "Unverschlüsselte JSON-Kopie heruntergeladen.",
+    "settings.plainExportFailed": "Die unverschlüsselte Kopie konnte nicht exportiert werden.",
     "about.title": "Über Hausstandsliste",
     "about.description": "Gemeinsames Eigentum an Haushaltsgegenständen verwalten.",
     "about.version": "Version",
