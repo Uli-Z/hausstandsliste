@@ -10,7 +10,7 @@ const run = (args, env) => {
 };
 // Manuell aufrufbarer eigener Build. Die PHP-Ausgabe nutzt die aktuelle mobile V3
 // und schaltet nur dort die Serveranbindung ein. Alle HTML-Builds bleiben lokal.
-const env = { ...process.env, VITE_HAUSSTAND_SERVER_MODE:'true' };
+const env = { ...process.env, VITE_HAUSSTAND_SERVER_MODE:'true', VITE_HAUSSTAND_RELEASE_TAG:process.env.HAUSSTAND_RELEASE_TAG || '' };
 run([path.join(root,'node_modules','vite','bin','vite.js'),'build','--config','vite.ui-v3.config.js'],env);
 run([path.join(root,'scripts','inline-ui-v3.mjs'),'--php'],env);
 const releaseTag = process.env.HAUSSTAND_RELEASE_TAG || 'development';
