@@ -1,4 +1,6 @@
-# UX-Überarbeitung – UI V3
+# Historical UX review — early V3 prototype
+
+> Historical design record, not current implementation guidance. The parallel UI variants and `/ui-v3/` deployment described below were retired. Current rules are in [AGENTS.md](../AGENTS.md); newer product decisions and acceptance status are in the [task list](WG-PRAXIS-TODO.md).
 
 ## Heuristisches Audit (ohne Nutzertests)
 | Bereich | Vorher | Hauptproblem | Entscheidung |
