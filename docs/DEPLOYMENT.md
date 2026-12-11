@@ -1,6 +1,6 @@
 # Deployment — GitHub Pages and PHP online storage
 
-The same Svelte UI is distributed as offline HTML and a separately built PHP release. Never put real project files or configuration secrets in the public repository.
+The same Svelte UI is distributed as offline HTML and a PHP distribution packaged in the same general release. Never put real project files or configuration secrets in the public repository.
 
 ## 1. Static GitHub Pages
 
@@ -13,6 +13,10 @@ Pages hosts only the HTML with bundled JS/CSS, not the PHP API. The [Pages workf
 The published URL is [uli-z.github.io/hausstandsliste/](https://uli-z.github.io/hausstandsliste/). The [24 November 2026 deployment workflow](https://github.com/Uli-Z/hausstandsliste/actions/runs/45363166660) succeeded; independent inspection of the currently served page remains Q09.
 
 Alternatively, download the `hausstand-standalone` artifact from a successful [CI run](https://github.com/Uli-Z/hausstandsliste/actions/workflows/ci.yml) and open the HTML locally.
+
+## Unified releases
+
+The existing [release workflow](../.github/workflows/php-release.yml) builds, tests and publishes both distributions under one version tag. Tag pushes and the existing weekly schedule publish releases; manual runs build test artifacts by default, with an explicit publish option on `master`. Generated tags use a date, commit prefix and run number. Preserve the exact `hausstand.php` asset name, embedded release identity, update contract and GitHub asset digest so deployed PHP updaters can select and validate the artifact. Older PHP-only releases remain available.
 
 ## 2. PHP deployment
 
