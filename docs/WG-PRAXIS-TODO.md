@@ -20,4 +20,4 @@ The personal value chart now uses a single ordered event replay with exact befor
 
 ## Q75 — unified releases
 
-Deferred until Q74 is stable. Publish both `hausstand-standalone.html` and `hausstand.php` in one general release, preserving PHP updater asset names, embedded release tags and compatibility checks. Keep release documentation in English.
+Unified release workflow implemented. Both distributions are built and validated before publishing under one general tag. The exact PHP asset name, embedded release identity and existing updater contract are preserved. Added regression coverage for mixed HTML/PHP assets and legacy PHP-only releases. Workflow execution and publication of the first unified release remain to be verified; do not publish until the application is ready.
