@@ -25,7 +25,7 @@ php -l dist/hausstand.php
 
 `dist/hausstand.php` contains PHP, HTML, JavaScript and CSS. Upload it to a PHP-capable HTTPS host after configuring a private writable data directory. The PHP build also builds the UI; no separate standalone build is needed.
 
-Without a local development environment, start [Build PHP single-file release (manual)](https://github.com/Uli-Z/hausstandsliste/actions/workflows/php-release.yml) using Run workflow, then download and unpack the `hausstand-php-manual` artifact.
+Download either distribution from the [GitHub releases](https://github.com/Uli-Z/hausstandsliste/releases). Each new general release contains both `hausstand-standalone.html` and `hausstand.php` from the same commit. For an unpublished test build, run [Build unified Hausstandsliste release](https://github.com/Uli-Z/hausstandsliste/actions/workflows/php-release.yml) with `publish` disabled and unpack the `hausstand-release` artifact.
 
 ## 3. Server configuration
 
