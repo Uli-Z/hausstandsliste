@@ -10,6 +10,7 @@
   import { splitHistoryAt, groupedHistoryAt, RECENT_HISTORY_LIMIT, dateAnchoredRows, purchaseOwnerCount } from '../src/lib/eventHistory.js';
   import { money } from '../src/lib/domain.js';
   import { eventUnitChangeRows } from '../src/lib/redistribution.js';
+  import HistoryEventDetails from './HistoryEventDetails.svelte';
   import OwnershipHistorySummary from './OwnershipHistorySummary.svelte';
   import { projectBeforeEvent, shareDeltasForChange } from '../src/lib/projector.js';
   import { FINANCIAL_EVENT_NOTE, ITEM_FUNDING_NOTE } from '../src/lib/financialLabels.js';
@@ -27,6 +28,8 @@
   let pastLimit = PAGE_SIZE;
   let futureLimit = PAGE_SIZE;
   let showFuture = false;
+  let hideFinance = false;
+  $: detailHistory = !!(itemId || personId);
   let expandedEventId = null;
   let expandedGroups = new Set();
   function toggleGroup(key) {
@@ -83,6 +86,10 @@
     if ((event.events || []).some(child => child.personId === personId)) return true;
     if (event.type === 'item-added' && (Number(event.purchaseContributionsCents?.[personId] || 0) > 0 || Number(event.shares?.[personId] || 0) > 0)) return true;
 
+    if (event.type === 'item-ended') {
+      const before = projectBeforeEvent(project,event.id,event.date);
+      return Number(before.activeItems.find(i=>i.id===event.itemId)?.shares?.[personId]||0)>0;
+    }
     if (event.type === 'shares-set') {
       const before = projectBeforeEvent(project, event.id, event.date);
       return affectsPersonByShareDelta(before, event);
@@ -99,6 +106,7 @@
   }
 
   $: events = allEvents.filter(e => {
+    if (personId && hideFinance && e.type==='claim-settlement-recorded') return false;
     if (itemId) {
       if (e.type === 'redistribution-executed') return eventUnitChangeRows(e).some(row => row.itemId === itemId);
       return e.type !== 'claim-settlement-recorded' && e.itemId === itemId;
@@ -180,7 +188,7 @@
   }
 
   function activateEvent(event) {
-    if (interactionForTimelineEvent(event.type, $appState.readOnly) === 'edit') {
+    if (!detailHistory && interactionForTimelineEvent(event.type, $appState.readOnly) === 'edit') {
       expandedEventId = null;
       openEdit(event);
     } else {
@@ -192,6 +200,7 @@
 <section class:panel={!preview} class="timeline-panel" class:timeline-preview={preview}>
   {#if !preview}<div class="panel-header"><h2>{localizeGermanText(title)}</h2></div>{/if}
   <div class="panel-body timeline-body">
+    {#if personId}<label><input type="checkbox" bind:checked={hideFinance}/> {$translate("history.hideFinance")}</label>{/if}
     {#if !preview && !full && future.length}
       <button class="timeline-more" on:click={() => showFuture = !showFuture}>
         {pluralMessage('timeline.future', future.length)} {localizeGermanText(showFuture ? 'ausblenden' : 'anzeigen')}
@@ -216,8 +225,8 @@
             <button
               type="button"
               class="event-open-overlay"
-              aria-label={`${$translate(interactionForTimelineEvent(event.type, $appState.readOnly) === 'edit' ? 'timeline.editEvent' : 'timeline.viewDetails')}: ${eventLabel(event.type)} · ${dateDE(event.date)}`}
-              aria-expanded={interactionForTimelineEvent(event.type, $appState.readOnly) === 'details' ? expandedEventId === event.id : undefined}
+              aria-label={`${$translate(!detailHistory && interactionForTimelineEvent(event.type, $appState.readOnly) === 'edit' ? 'timeline.editEvent' : 'timeline.viewDetails')}: ${eventLabel(event.type)} · ${dateDE(event.date)}`}
+              aria-expanded={detailHistory || interactionForTimelineEvent(event.type, $appState.readOnly) === 'details' ? expandedEventId === event.id : undefined}
               on:click={() => activateEvent(event)}
             ></button>
           <div class="event-meta">
@@ -242,9 +251,10 @@
             {/if}
           </div>
           {#if event.type === "item-ended"}<CompactNames entries={eventPeople(project, event, $locale)}/>{/if}
-          {#if interactionForTimelineEvent(event.type, $appState.readOnly) === 'details' && expandedEventId === event.id}
+          {#if (detailHistory || interactionForTimelineEvent(event.type, $appState.readOnly) === 'details') && expandedEventId === event.id}
             <div class="event-readonly-details" role="region" aria-label={$translate('timeline.viewDetails')}>
               <p>{summary(event)}</p>
+              {#if detailHistory}<HistoryEventDetails {project} {event} {itemId} {personId}/>{/if}
               {#if event.type === "item-added"}
                 <p>{localizeGermanText(ITEM_FUNDING_NOTE(event))}</p>
                 <div class="purchase-event-people">
@@ -257,8 +267,8 @@
                 </div>
               {/if}
               {#if event.note}<p>{event.note}</p>{/if}
-              <p class="muted">{$translate($appState.readOnly ? 'errors.readOnly' : 'timeline.viewOnly')}</p>
-              {#if $appState.readOnly && interactionForTimelineEvent(event.type,false)==='edit'}
+              {#if $appState.readOnly}<p class="muted">{$translate('errors.readOnly')}</p>{/if}
+              {#if (detailHistory && !$appState.readOnly) || ($appState.readOnly && interactionForTimelineEvent(event.type,false)==='edit')}
                 <button type="button" class="outline-action" on:click={()=>openEdit(event)}>{$translate('timeline.editEvent')}</button>
               {/if}
             </div>
