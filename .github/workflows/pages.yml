@@ -1,8 +1,13 @@
-name: Deploy Hausstand to GitHub Pages
+name: Deploy Hausstand development preview
 on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Optional full commit SHA (empty = latest master)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -15,11 +20,19 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[dev]')
     runs-on: ubuntu-latest
     outputs:
       pages_enabled: ${{ steps.pages.outcome }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 0
+      - name: Identify selected development revision
+        run: |
+          git merge-base --is-ancestor HEAD origin/master
+          echo "VITE_HAUSSTAND_RELEASE_TAG=dev-$(git rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
