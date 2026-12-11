@@ -16,4 +16,8 @@ See [AGENTS.md](../AGENTS.md) for development rules. Write new documentation and
 
 Implemented initial read-only historical detail projection and full-width item/person timelines. Show absolute share units over the total, percentages as secondary information, and cent-exact before/after ownership values; include passive value changes, purchase funding, and item departures. The personal chart compares the original purchase-price allocation of holdings at each date with their depreciated value. Financial-only events can be hidden; no claims chart. Existing file schema and financial event semantics are unchanged.
 
-Remaining development: verify the new build and focused browser interactions, optimize chart sampling for large histories, expose chart event navigation and complete the ownership reconciliation presentation. Keep documentation in English.
+The personal value chart now uses a single ordered event replay with exact before/after points for monetary ownership changes, keyboard-accessible event markers and navigation to the expanded chronology entry. The ownership bridge emphasizes nonzero asset changes and the remaining value; financial details are collapsed by default. Regression coverage includes same-day events and reconciliation against date projections. CI passed for the initial detailed histories (880f116b); the subsequent chart and reconciliation changes still require final CI and focused browser verification.
+
+## Q75 — unified releases
+
+Deferred until Q74 is stable. Publish both `hausstand-standalone.html` and `hausstand.php` in one general release, preserving PHP updater asset names, embedded release tags and compatibility checks. Keep release documentation in English.
